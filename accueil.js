@@ -5,7 +5,7 @@ window.Accueil=(()=>{
 let o,f,choix=0,boucle=0;
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches,$=q=>f.querySelector(q);
 const css=document.createElement('style');css.textContent=`
-#acc{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#120d26;color:#f3efff;overflow:hidden;font:700 16px/1.4 Nunito,system-ui,sans-serif}
+#acc:focus{outline:none}#acc{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#120d26;color:#f3efff;overflow:hidden;font:700 16px/1.4 Nunito,system-ui,sans-serif}
 #acc section{max-width:480px;height:100%;margin:auto;display:flex;flex-direction:column}
 #acc section[hidden]{display:none}
 #acc :is(h1,h2,h3){font-family:"Jersey 10",Impact,sans-serif;font-weight:400;margin:0;line-height:1}
@@ -25,13 +25,14 @@ const css=document.createElement('style');css.textContent=`
 #acc h1 span{display:block}#acc h1 .m{color:#ff5a9a;margin-top:.12em}
 #acc .choix{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding:16px 16px max(20px,env(safe-area-inset-bottom));background:#120d26;position:relative}
 #acc .choix .go{grid-column:1/-1}
-/* Ouverture : 1,4 s en tout, on peut la passer en touchant */
+/* Ouverture : 1,4 s en tout, on peut la passer en touchant. Elle attend que tout soit calculé et que la hauteur de l'écran soit fixée */
+#acc.attend section{visibility:hidden}#acc .ouv :is(.c,.m,.cocu,.sol,.choix,.une){will-change:transform}
 #acc .ouv .c{animation:a-gauche .25s .1s backwards}
 #acc .ouv .cocu{animation:a-monte .3s .5s cubic-bezier(.2,.9,.3,1.15) backwards}
 #acc .ouv .m{animation:a-claque .2s .62s backwards}
 #acc .ouv .une{animation:a-tremble .22s .8s}
-#acc .ouv .sol,#acc .ouv .choix{animation:a-monte .28s 1.15s ease-out backwards}
-@keyframes a-gauche{from{transform:translateX(-120%)}}@keyframes a-monte{from{transform:translateY(105%)}}
+#acc .ouv .sol,#acc .ouv .choix{animation:a-pose .28s 1.15s ease-out backwards}
+@keyframes a-gauche{from{transform:translateX(-120%)}}@keyframes a-monte{from{transform:translateY(105%)}}@keyframes a-pose{from{transform:translateY(60px);opacity:0}}
 @keyframes a-claque{from{transform:scale(2.4);opacity:0}}@keyframes a-tremble{25%{transform:translate(5px,-4px)}50%{transform:translate(-5px,3px)}75%{transform:translate(3px,2px)}}
 @media(prefers-reduced-motion:reduce){#acc *{animation:none!important}}
 /* Écrans secondaires */
@@ -60,7 +61,7 @@ const css=document.createElement('style');css.textContent=`
 #acc td div{display:flex;align-items:center;gap:5px;font:400 24px/1 "Jersey 10",sans-serif;white-space:nowrap}#acc td svg{width:22px;height:22px;flex:none;shape-rendering:crispEdges}
 #acc .vide{color:#cfc6ee}`;
 document.head.append(css);
-function pret(q){o=q;f=document.createElement('dialog');f.id='acc';f.setAttribute('aria-label','Ciel, mon mari !');
+function pret(q){o=q;f=document.createElement('dialog');f.id='acc';f.tabIndex=-1;f.setAttribute('aria-label','Ciel, mon mari !');
  f.innerHTML=`<section data-e="accueil"><div class="une"><canvas class="ciel" width="260" height="378"></canvas><canvas class="cocu"></canvas><canvas class="sol" width="260" height="84"></canvas><h1><span class="c">Ciel,</span><span class="m">mon mari\u00a0!</span></h1></div>
 <div class="choix"><button class="go" data-a="jouer"><span>Jouer</span><small></small></button><button data-a="niveaux">Choisir un niveau</button><button data-a="temps">Meilleurs temps</button></div></section>
 <section data-e="niveaux" hidden><div class="tete"><button data-a="accueil">Accueil</button><h2>Choisir un niveau</h2></div>
@@ -69,16 +70,32 @@ function pret(q){o=q;f=document.createElement('dialog');f.id='acc';f.setAttribut
 <section data-e="temps" hidden><div class="tete"><button data-a="accueil">Accueil</button><h2 tabindex="-1">Meilleurs temps</h2></div><div class="corps"><table><caption>Trois meilleurs temps par niveau</caption><thead><tr><th scope="col">Niveau</th><th scope="col">1er</th><th scope="col">2e</th><th scope="col">3e</th></tr></thead><tbody></tbody></table></div></section>`;
  document.body.append(f);
  f.addEventListener('cancel',e=>{e.preventDefault();if($('[data-e=accueil]').hidden)va('accueil')});
- f.addEventListener('pointerdown',()=>f.querySelector('.ouv')?.classList.remove('ouv'));f.addEventListener('keydown',()=>f.querySelector('.ouv')?.classList.remove('ouv'));
+ f.addEventListener('pointerdown',finOuverture);f.addEventListener('keydown',finOuverture);
  for(const b of f.querySelectorAll('[data-a]'))b.onclick=()=>b.dataset.a==='jouer'?pars(o.dernier()):va(b.dataset.a);
  $('form').onsubmit=e=>{e.preventDefault();pars(choix)};
  $('fieldset').onchange=e=>fiche(+e.target.value);
- o.ville($('.ciel'));Victoire.portrait($('.cocu'),4);f.querySelectorAll('label canvas').forEach((v,i)=>o.vignette(i,v))}
+ o.ville($('.ciel'));Victoire.portrait($('.cocu'),4);}
+/* Vignettes : un décor complet par niveau, trop lourd pour le lancement. Une à la fois après l'ouverture, ou tout de suite si on va au choix du niveau */
+let aFaire=null;
+const vignettes=tout=>{aFaire??=[...f.querySelectorAll('label canvas')].map((v,i)=>[i,v]);do{const q=aFaire.shift();if(!q)return;o.vignette(...q)}while(tout);setTimeout(()=>{if(f.open)vignettes()},120)};
 const pars=n=>{f.close();cancelAnimationFrame(boucle);o.jouer(n)};
 function fiche(n){choix=n;$('.fiche').innerHTML=`<h3 aria-live="polite">${o.LV[n].n}</h3>${Victoire.tableau(n)}`}
 function va(e){for(const s of f.querySelectorAll('section'))s.hidden=s.dataset.e!==e;cancelAnimationFrame(boucle);
- if(e==='accueil'){const n=o.dernier();$('.go small').textContent=`Niveau ${n+1}, ${o.LV[n].n}`;const t0=performance.now(),k=t=>{o.coureurs($('.sol'),calme?2.6:(t-t0)/1000);if(!calme)boucle=requestAnimationFrame(k)};k(t0);$('.go').focus({preventScroll:true})}
- if(e==='niveaux'){const r=[...f.querySelectorAll('input')],n=Math.min(o.dernier(),o.ouverts());r.forEach((x,i)=>{x.checked=i===n;x.disabled=i>o.ouverts()});fiche(n);r[n].focus({preventScroll:true})}
+ if(e==='accueil'){const n=o.dernier();$('.go small').textContent=`Niveau ${n+1}, ${o.LV[n].n}`;if(!f.classList.contains('attend'))course();
+  // pas de contour blanc sur téléphone : le focus va au bouton seulement s'il y a un clavier ou une souris
+  (matchMedia('(hover:hover)').matches?$('.go'):f).focus({preventScroll:true})}
+ if(e==='niveaux'){vignettes(true);const r=[...f.querySelectorAll('input')],n=Math.min(o.dernier(),o.ouverts());r.forEach((x,i)=>{x.checked=i===n;x.disabled=i>o.ouverts()});fiche(n);r[n].focus({preventScroll:true})}
  if(e==='temps'){$('tbody').innerHTML=o.LV.map((v,i)=>{const m=Victoire.lire(i);return`<tr><th scope="row">${v.n}</th>${m.length?[0,1,2].map(j=>`<td>${m[j]?Victoire.temps(i,m[j].t):''}</td>`).join(''):'<td class="vide" colspan="3">Pas encore fini</td>'}</tr>`}).join('');$('[data-e=temps] h2').focus({preventScroll:true})}}
-function ouvre(e='accueil',ouverture){if(!f.open)f.showModal();$('section').classList.toggle('ouv',!!ouverture&&!calme);va(e);if(ouverture)setTimeout(()=>$('section').classList.remove('ouv'),1500)}
+function course(){cancelAnimationFrame(boucle);const t0=performance.now(),k=t=>{o.coureurs($('.sol'),calme?2.6:Math.max(0,t-t0)/1000);if(!calme)boucle=requestAnimationFrame(k)};k(t0)}
+let minuteur=0;
+function finOuverture(){const q=f.querySelector('.ouv');if(!q)return;clearTimeout(minuteur);q.classList.remove('ouv');course();setTimeout(vignettes,300)}
+// La hauteur de l'écran bouge au lancement sur iPhone : on attend 250 ms sans changement, 1 s au plus
+const stable=()=>new Promise(ok=>{const t0=performance.now(),m=()=>innerHeight+'/'+$('.une').clientHeight;let h=m(),d=t0;const k=()=>{const t=performance.now();if(m()!==h){h=m();d=t}if(t-d>250||t-t0>1000)ok();else requestAnimationFrame(k)};k()});
+const image=()=>new Promise(ok=>requestAnimationFrame(ok));
+async function ouvre(e='accueil',ouverture){
+ f.classList.toggle('attend',!!ouverture);if(!f.open)f.showModal();va(e);if(!ouverture)return;
+ for(let i=0;i<40;i++){o.coureurs($('.sol'),i*.03);if(i%8===7)await image()}$('.sol').getContext('2d').clearRect(0,0,260,84);   // toutes les poses calculées d'avance
+ await stable();await image();
+ const q=$('section');if(!calme)q.classList.add('ouv');f.classList.remove('attend');
+ if(calme){course();vignettes()}else minuteur=setTimeout(finOuverture,1500)}
 return{pret,ouvre,get ouvert(){return f.open}}})();

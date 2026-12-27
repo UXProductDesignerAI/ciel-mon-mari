@@ -621,7 +621,10 @@ function draw(){size();c=lo.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globa
 let lastT=0,reste=0;const PAS=1/60;
 function frame(t){const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(mode!=='pause'&&!window.jeu.stop){/* pas fixe : même partie sur tous les téléphones */reste+=dt;while(reste>=PAS){reste-=PAS;update(PAS)}ui()}if(!Accueil.ouvert)draw();requestAnimationFrame(frame)}
 window.jeu={stop:false};
-function boot(d){sim=1;start(dernier());sim=0;
+async function boot(d){
+ // polices d'abord (1,2 s au plus) : les textes des décors en dépendent, et le titre changeait de forme pendant l'ouverture
+ await Promise.race([Promise.all(['400 20px "Jersey 10"','700 16px Nunito'].map(p=>document.fonts?.load?.(p))).catch(()=>{}),new Promise(k=>setTimeout(k,1200))]);
+ sim=1;start(dernier());sim=0;
  Accueil.pret({LV,dernier,ouverts:()=>unlocked,jouer:lance,
   ville(v){dans(v,()=>c.drawImage(ville(0),0,0,W,VH,0,0,v.width,v.height))},
   vignette(i,v){lvl=i;plan(i);dans(v,()=>{c.drawImage(ville(i),30,0,330,VH,0,0,v.width,v.height);c.drawImage(fixe(i).v,0,TOP-22,W,VH-TOP+22,0,8,v.width,v.height-8)});lvl=dernier();plan(lvl)},
@@ -630,7 +633,7 @@ function boot(d){sim=1;start(dernier());sim=0;
  accueil('accueil',true);document.fonts?.load?.('400 20px "Jersey 10"').then(()=>FIX.length=0,()=>{});requestAnimationFrame(frame)}
 const dernier=()=>clamp(memo.get('ciel-dernier',store.get()),0,LV.length-1);
 boot();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator)setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),4000);
 }
 </script>
 </body>
