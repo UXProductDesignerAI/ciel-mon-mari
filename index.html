@@ -71,10 +71,7 @@ dialog::backdrop{background:rgb(10 6 24/.6)}
 dialog h2{font:400 46px/.95 "Jersey 10",Impact,sans-serif;margin:0 0 10px;color:#b3142a}
 dialog p{margin:0 0 12px;white-space:pre-line}
 dialog button{width:100%;min-height:52px;border-radius:6px;background:var(--red);color:#fff;font:400 27px "Jersey 10",sans-serif;box-shadow:0 4px 0 #8d1522}
-#lv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 14px}
-#lv button{background:#d9d2f0;color:var(--ink);box-shadow:none;min-height:46px}
-#lv button[aria-pressed=true]{background:var(--ink);color:var(--cream)}
-#lv button:disabled{opacity:.4}
+dialog #dq{margin-top:12px;background:#ddd6f2;color:var(--ink);box-shadow:0 4px 0 #9088b8;min-height:46px;font-size:23px}
 </style>
 <header><h1 id="ttl">Ciel, mon mari !</h1><button id="snd" aria-pressed="true">Son : oui</button><button id="pause">Pause</button></header>
 <div id="view"><canvas id="stage" role="img" aria-label="Immeuble de cinq étages vu en coupe"></canvas><div id="floors" hidden></div></div>
@@ -88,9 +85,10 @@ dialog button{width:100%;min-height:52px;border-radius:6px;background:var(--red)
   <g id="knob"><circle cx="95" cy="99" r="32" fill="#0a0616" opacity=".5"/><circle cx="95" cy="95" r="32" fill="#fff1d6"/><text id="kt" x="95" y="100" fill="#33101a"></text></g>
  </svg>
 </div>
-<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><p id="dp"></p><div id="lv"></div><button id="dgo" autofocus></button></dialog>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><p id="dp"></p><button id="dgo" autofocus></button><button id="dq"></button></dialog>
 
 <script src="victoire.js"></script>
+<script src="accueil.js"></script>
 <script>
 {
 /* ---------- Réglages : tout ce qui se règle en jouant est ici ---------- */
@@ -124,6 +122,7 @@ const doors=f=>PLAN[lvl].portes(f);
 const objs=f=>PLAN[lvl].obj[f];
 const sgn=Math.sign,abs=Math.abs,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const store={get(){try{return +localStorage.getItem('ciel-niveau')||0}catch{return 0}},set(v){try{localStorage.setItem('ciel-niveau',v)}catch{}}};
+const memo={get(k,d){try{return +(localStorage.getItem(k)??d)}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 let lvl=0,unlocked=LV.length-1/* essais : tous les niveaux ouverts, remettre clamp(store.get(),0,LV.length-1) ensuite */,mode='menu',T=0,P,E,L,alert_,rings,time,spots,burned,intro,shake=0,sendMode=false,used=new Set,fog={},guardOut=false,hintTmp='',hintT=0;
 const K={left:0,right:0,run:0,v:0,lock:0}, still=()=>{K.left=K.right=K.run=K.v=0};
 
@@ -152,7 +151,7 @@ const ring=(f,x,r,col='#fff1d6')=>rings.push({y:yAt(f)-22,x,r,t:0,col});
 const tell=(t,d=2.5)=>{hintTmp=t;hintT=d};
 
 /* ---------- Partie ---------- */
-function start(n){ lvl=n; plan(n); const v=LV[n]; T=time=0;flash=-4;spots=0;burned=false;alert_=null;rings=[];sendMode=false;shake=0;hintT=0;used=new Set;fog={};guardOut=false;
+function start(n){ if(!sim)memo.set('ciel-dernier',n); lvl=n; plan(n); const v=LV[n]; T=time=0;flash=-4;spots=0;burned=false;alert_=null;rings=[];sendMode=false;shake=0;hintT=0;used=new Set;fog={};guardOut=false;
   P={f:5,x:APT,dir:1,st:null,hid:null,hk:'',vu:false,cab:false,dress:0,dressing:false,mov:false,noise:0,say:'',sayT:0,out:false,ph:0,elan:0,faits:{}};
   {const f=v.asc??v.serve[1];L={f,fy:f,to:null,ph:0,door:1,busy:null,own:null,tenu:0}};
   E=[mk('mari','mari',XS)]; for(let i=0;i<v.up;i++)E.push(mk('pote','up',XS,i)); if(v.guard)E.push(mk('pote','guard',XS));
@@ -279,19 +278,22 @@ function introStep(dt){ const a=intro;intro+=dt; const at=t=>a<t&&intro>=t, m=E[
   if(intro>5.9){P.x=APT+SA*27;P.dir=SA;P.out=false;mode='play';tell('À toi !',1.5);ui()} }
 function skip(){ if(mode==='intro'){E.forEach((e,i)=>{e.x=depart(e,i);e.cache=0});intro=6} }
 
-function win(){ mode='end';issue='gagné';if(sim)return;S.win(); if(lvl+1<LV.length&&store.get()<lvl+1)store.set(lvl+1)
-  const n=lvl,fin=n+1>=LV.length; still(); Victoire.ouvre({TH,lvl:n,t:time,vu:spots,tenue:Math.floor(P.dress),caps:{...P.faits,liste:['rampe',...LV[n].alarm?['alarme']:[],'ext','statue','vide']},dernier:fin,rejouer:()=>start(n),suite:()=>menu(fin?n:n+1)}) }
+function win(){ mode='end';issue='gagné';if(sim)return;S.win(); if(lvl+1<LV.length&&store.get()<lvl+1)store.set(lvl+1);if(lvl+1<LV.length)memo.set('ciel-dernier',lvl+1)
+  const n=lvl,fin=n+1>=LV.length; still(); Victoire.ouvre({TH,lvl:n,t:time,vu:spots,tenue:Math.floor(P.dress),caps:{...P.faits,liste:['rampe',...LV[n].alarm?['alarme']:[],'ext','statue','vide']},dernier:fin,rejouer:()=>start(n),suite:()=>fin?accueil('niveaux'):lance(n+1)}) }
 function lose(e,why){ if(mode!=='play')return; mode='end';issue=why||e.kind;if(sim)return;S.lose();shake=.4;say(e,e.kind==='mari'?'JE TE TIENS !':'Chef ! Je l\'ai !',9);
   why=why||(e.kind==='mari'?'Le mari t\'a mis la main dessus.':dressed()?e.sus&&!burned?'Le gardien ne laisse plus sortir personne. Il faut le faire monter, puis passer.':burned?'Ils connaissaient ta tête : le costume ne servait plus à rien.':'Un voisin ne court pas et ne descend pas par la rampe.':'Un homme en caleçon dans un couloir, ça se remarque.');
-  setTimeout(()=>{if(mode==='end')dlg('Attrapé !',why,'Recommencer',()=>start(lvl))},900) }
+  setTimeout(()=>{if(mode==='end')dlg('Attrapé !',why,'Recommencer',()=>start(lvl),true)},900) }
 let act=null;
-function dlg(h,p,b,fn,pick){ $('dt').textContent=h;$('dp').textContent=p.replace(/ ([:!?»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');$('dgo').textContent=b;act=fn;$('lv').hidden=!pick;
-  if(pick)$('lv').replaceChildren(...LV.map((v,i)=>{const q=document.createElement('button');q.textContent=i+1;q.setAttribute('aria-label','Niveau '+(i+1));q.setAttribute('aria-pressed',i===lvl);q.disabled=i>unlocked;q.onclick=()=>menu(i);return q}));
+function dlg(h,p,b,fn,quitter){ $('dt').textContent=h;$('dp').textContent=p.replace(/ ([:!?»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');$('dgo').textContent=b;act=fn;$('dq').hidden=!quitter;$('dq').textContent='Quitter la partie';
   if(!$('dlg').open)$('dlg').showModal();$('dgo').focus() }
-function menu(n){ lvl=n; if(mode!=='menu'){const k=n;start(k)} mode='menu'; dlg(LV[n].n,LV[n].p,'Jouer',()=>start(lvl),true) }
-$('dgo').onclick=()=>{ if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch{}} ac?.resume?.();act&&act() };
+const accueil=(e,ouverture)=>{ mode='menu';still();$('dlg').close();Accueil.ouvre(e,ouverture) };
+$('dq').onclick=()=>accueil('accueil');
+// Les consignes s'affichent la première fois qu'on joue un niveau ; ensuite on les retrouve dans la pause.
+function lance(n){ start(n); if(memo.get('ciel-lu-'+n,0))return; mode='menu';dlg(LV[n].n,LV[n].p,'C\'est parti',()=>{memo.set('ciel-lu-'+n,1);start(n)}) }
+document.addEventListener('click',()=>{ if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch{}} ac?.resume?.() },true);
+$('dgo').onclick=()=>act&&act();
 $('dlg').addEventListener('cancel',e=>e.preventDefault());
-$('pause').onclick=()=>{ if(mode==='play'||mode==='intro'){const m=mode;mode='pause';still();dlg('Pause','Le mari patiente. Pas longtemps.\nChoisir un niveau relance une partie.','Reprendre',()=>{$('dlg').close();mode=m},true)} };
+$('pause').onclick=()=>{ if(mode==='play'||mode==='intro'){const m=mode;mode='pause';still();dlg('Pause',LV[lvl].p,'Reprendre',()=>{$('dlg').close();mode=m},true)} };
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent='Son : '+(sound?'oui':'non');$('snd').setAttribute('aria-pressed',sound)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)$('pause').click()});
 
@@ -617,9 +619,16 @@ function draw(){size();c=lo.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globa
  for(const[t,x,y,col]of bulles){c.font='400 19px "Jersey 10",sans-serif';const l=c.measureText(t).width+16,X=clamp(x-l/2,4,W-4-l);c.fillStyle='#fff';c.fillRect(X+2,y-1.5,l-4,25);c.fillRect(X,y,l,22);c.fillRect(x-3,y+22,6,4);c.fillRect(x-1.5,y+26,3,3);c.fillStyle=col;c.textAlign='left';c.fillText(t,X+8,y+16)}}
 
 let lastT=0,reste=0;const PAS=1/60;
-function frame(t){const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(mode!=='pause'&&!window.jeu.stop){/* pas fixe : même partie sur tous les téléphones */reste+=dt;while(reste>=PAS){reste-=PAS;update(PAS)}ui()}draw();requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(mode!=='pause'&&!window.jeu.stop){/* pas fixe : même partie sur tous les téléphones */reste+=dt;while(reste>=PAS){reste-=PAS;update(PAS)}ui()}if(!Accueil.ouvert)draw();requestAnimationFrame(frame)}
 window.jeu={stop:false};
-function boot(d){document.fonts?.load?.('400 20px "Jersey 10"').then(()=>FIX.length=0,()=>{});start(clamp(d?.lvl??clamp(store.get(),0,LV.length-1),0,LV.length-1));menu(lvl);requestAnimationFrame(frame)}
+function boot(d){sim=1;start(dernier());sim=0;
+ Accueil.pret({LV,dernier,ouverts:()=>unlocked,jouer:lance,
+  ville(v){dans(v,()=>c.drawImage(ville(0),0,0,W,VH,0,0,v.width,v.height))},
+  vignette(i,v){lvl=i;plan(i);dans(v,()=>{c.drawImage(ville(i),30,0,330,VH,0,0,v.width,v.height);c.drawImage(fixe(i).v,0,TOP-22,W,VH-TOP+22,0,8,v.width,v.height-8)});lvl=dernier();plan(lvl)},
+  // l'amant court sur la corniche, deux potes à ses trousses
+  coureurs(v,t){dans(v,()=>{c.clearRect(0,0,260,84);box(0,74,260,10,0,'#1a0a24');box(0,74,260,2,0,'#ff5a9a');const x=(t*78-150)%430-30;[['toi','',0],['pote',0,62],['pote',1,96]].forEach(([q,i,r])=>perso({x:x-r+30,y:74,dir:1,mov:true,ph:(t*105+r*3),i:+i,pose:i===''?'habits':'poing'},q,q==='toi'?0:'chic',{x:130,f:0,noir:0}))})}});
+ accueil('accueil',true);document.fonts?.load?.('400 20px "Jersey 10"').then(()=>FIX.length=0,()=>{});requestAnimationFrame(frame)}
+const dernier=()=>clamp(memo.get('ciel-dernier',store.get()),0,LV.length-1);
 boot();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

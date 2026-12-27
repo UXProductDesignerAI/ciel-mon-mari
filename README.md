@@ -6,4 +6,4 @@ Version d'essai : https://uxproductdesignerai.github.io/ciel-mon-mari/
 
 Se joue au doigt (joystick et deux boutons) ou au clavier : flèches, Maj pour courir, Espace, R, et les chiffres 0 à 5 pour l'ascenseur.
 
-Le jeu est dans `index.html`, l'écran de victoire dans `victoire.js`, sans bibliothèque. Polices Jersey 10 et Nunito, sous licence SIL Open Font License 1.1 (licences dans `polices/`).
+Le jeu est dans `index.html`, l'écran de victoire dans `victoire.js`, l'accueil dans `accueil.js`, sans bibliothèque. Polices Jersey 10 et Nunito, sous licence SIL Open Font License 1.1 (licences dans `polices/`).
