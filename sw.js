@@ -1,5 +1,5 @@
 // Changer ce nom à chaque nouvelle version, sinon les téléphones gardent l'ancienne.
-const CACHE = 'ciel-1';
+const CACHE = 'ciel-2';
 const FICHIERS = ['./', 'manifest.webmanifest', 'polices/jersey-10.woff2', 'polices/nunito.woff2', 'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(n => n.startsWith('ciel-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
