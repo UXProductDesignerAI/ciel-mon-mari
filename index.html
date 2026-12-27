@@ -39,8 +39,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="charge">
 <style>
+.charge>:is(header,#view,#hint,#pad){visibility:hidden}/* l'interface du jeu reste cachée tant que l'accueil n'est pas ouvert */
 header{display:flex;align-items:center;gap:8px;padding:max(4px,env(safe-area-inset-top)) 10px 4px;width:100%;max-width:560px;margin:auto;flex:none}
 h1{font:400 27px/1 "Jersey 10",Impact,sans-serif;margin:0;flex:1}
 header button{min-width:44px;height:44px;border-radius:6px;background:var(--deep);padding:0 12px;font-size:14px}
@@ -630,7 +631,7 @@ async function boot(d){
   vignette(i,v){lvl=i;plan(i);dans(v,()=>{c.drawImage(ville(i),30,0,330,VH,0,0,v.width,v.height);c.drawImage(fixe(i).v,0,TOP-22,W,VH-TOP+22,0,8,v.width,v.height-8)});lvl=dernier();plan(lvl)},
   // l'amant court sur la corniche, deux potes à ses trousses
   coureurs(v,t){dans(v,()=>{c.clearRect(0,0,260,84);box(0,74,260,10,0,'#1a0a24');box(0,74,260,2,0,'#ff5a9a');const x=(t*78-150)%430-30;[['toi','',0],['pote',0,62],['pote',1,96]].forEach(([q,i,r])=>perso({x:x-r+30,y:74,dir:1,mov:true,ph:(t*105+r*3),i:+i,pose:i===''?'habits':'poing'},q,q==='toi'?0:'chic',{x:130,f:0,noir:0}))})}});
- accueil('accueil',true);document.fonts?.load?.('400 20px "Jersey 10"').then(()=>FIX.length=0,()=>{});requestAnimationFrame(frame)}
+ accueil('accueil',true);document.body.classList.remove('charge');document.fonts?.load?.('400 20px "Jersey 10"').then(()=>FIX.length=0,()=>{});requestAnimationFrame(frame)}
 const dernier=()=>clamp(memo.get('ciel-dernier',store.get()),0,LV.length-1);
 boot();
 if('serviceWorker'in navigator)setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),4000);
