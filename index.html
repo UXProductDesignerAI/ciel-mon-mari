@@ -72,6 +72,7 @@ dialog::backdrop{background:rgb(10 6 24/.6)}
 dialog h2{font:400 46px/.95 "Jersey 10",Impact,sans-serif;margin:0 0 10px;color:#b3142a}
 dialog p{margin:0 0 12px;white-space:pre-line}
 dialog button{width:100%;min-height:52px;border-radius:6px;background:var(--red);color:#fff;font:400 27px "Jersey 10",sans-serif;box-shadow:0 4px 0 #8d1522}
+#sacre{padding:0;border-radius:0;box-shadow:none;background:#120d26;width:100%;max-width:none;height:100%;max-height:none;overflow:hidden}
 dialog #dq{margin-top:12px;background:#ddd6f2;color:var(--ink);box-shadow:0 4px 0 #9088b8;min-height:46px;font-size:23px}
 </style>
 <header><h1 id="ttl">Ciel, mon mari !</h1><button id="snd" aria-pressed="true">Son : oui</button><button id="pause">Pause</button></header>
@@ -89,6 +90,10 @@ dialog #dq{margin-top:12px;background:#ddd6f2;color:var(--ink);box-shadow:0 4px 
 <dialog id="dlg" aria-labelledby="dt"><h2 id="dt"></h2><p id="dp"></p><button id="dgo" autofocus></button><button id="dq"></button></dialog>
 
 <script src="victoire.js"></script>
+<script src="ouverture-son.js"></script>
+<script src="portraits.js"></script>
+<script src="facade.js"></script>
+<script src="finale.js"></script>
 <script src="accueil.js"></script>
 <script>
 {
@@ -105,58 +110,87 @@ const R={
   nuage:6, tenir:2.5, alarmeAttente:5,                   // extincteur ; ascenseur appelé par toi, gardé ouvert ; alarme : secondes
   plante:36, planteArret:1.2                                   // on est pris si quelqu'un s'arrête si près, si longtemps
 };
+/* Dix cibles, du bas vers le haut de la façade. f, m, h, r : la femme, son mari, l'histoire et le risque de la fiche ; p : rappel dans la pause.
+   d : décor (0 Tour Platine, 1 Résidence Mimosa, 2 Le faubourg, 3 La barre, 4 Tour Platine la nuit). j : tenue du mari ; plan : numéro dans PLAN ; meteo : 0 beau, 1 pluie, 2 vent, 3 orage.
+   Règles : rapide (mari à ta vitesse), signale (reconnu même habillé), sifflet (nombre de renforts), cam [étage, x], etages (un homme par étage cité), ascSien (l'ascenseur les attire tous) */
 const LV=[
- {n:'Tour Platine',serve:[0,5],asc:0,up:1,guard:0,allure:1,vue:150,cles:6,
-  p:'Le mari arrive avec un pote. Sors de l\'immeuble.\n\nPousse un peu le joystick pour marcher, jusqu\'au bord pour courir. Courir s\'entend.\n\nL\'ascenseur est resté en bas : appelle-le, ou descends par l\'escalier. Te rhabiller prend 6 secondes. Habillé, tu passes pour un voisin auprès des potes. Le mari (les cornes) te reconnaît toujours.'},
- {n:'Résidence Mimosa',serve:[0,5],up:1,guard:1,allure:.8,vue:110,cles:0,
-  p:'La sortie est au milieu, et un pote la garde. Il regarde à gauche, puis à droite.\n\nPasse devant lui habillé, en marchant. Ou attire-le : envoie l\'ascenseur vide à un étage du bas, cache-toi et file quand la sortie clignote.\n\nIl y a un socle sans statue. En caleçon, tu y trompes les potes. Pas le mari.'},
- {n:'Le faubourg',serve:[1,4],up:2,guard:1,alarm:1,allure:.75,vue:110,cles:14,
-  p:'L\'escalier est au milieu. L\'ascenseur ne va ni tout en haut, ni en bas.\n\nL\'étage du milieu perd sa lumière par moments. Dans le noir, on ne te voit qu\'à un pas. Marche : courir s\'entend.\n\nL\'alarme incendie fait courir tout le monde, gardien compris. L\'ascenseur marche toujours, mais il est à l\'autre bout du couloir. Habillé, tu peux aussi passer devant le gardien.'},
- {n:'La barre',serve:[2,3],up:2,guard:1,strict:1,alarm:1,allure:.7,vue:110,cles:16,
-  p:'Tempête. L\'ascenseur ne relie plus que deux étages. Dès que le mari trouve l\'appartement vide, le gardien ne laisse plus sortir personne, même habillé.\n\nDeux étages ont la lumière en panne. L\'éclair les rallume : là, on te voit. Le tonnerre couvre ensuite tes pas 2 secondes : cours.\n\nPour faire bouger le gardien : l\'ascenseur vide, du bruit juste au-dessus de lui, ou l\'alarme. Quand il crie « J\'vais voir ! », cache-toi, puis sors.'}
+ {f:'Vanessa',m:'chauffeur de bus',j:'bus',d:3,plan:3,meteo:1,h:'Tu as rencontré Vanessa à l\'arrêt du 12. Son mari conduit le bus, et il a fini sa tournée en avance.',r:'Il est lent et il n\'a qu\'un copain avec lui. Mais il connaît l\'immeuble.',
+  serve:[0,5],asc:0,up:1,guard:0,alarm:1,allure:.7,vue:110,cles:10,
+  p:'Pousse un peu le joystick pour marcher, jusqu\'au bord pour courir. Courir s\'entend.\n\nTe rhabiller prend 6 secondes. Habillé, tu passes pour un voisin auprès des potes. Le mari (les cornes) te reconnaît toujours.\n\nQuand la lumière saute, on ne te voit qu\'à un pas.'},
+ {f:'Inès',m:'videur',j:'videur',d:3,plan:5,meteo:2,h:'Tu as dansé avec Inès jusqu\'à la fermeture. Son mari est videur. C\'est lui qui t\'avait laissé entrer.',r:'Son collègue garde la sortie. Habillé, tu passes. En caleçon, non.',
+  serve:[0,5],asc:0,up:1,guard:1,alarm:1,allure:.75,vue:110,cles:8,
+  p:'Un pote garde la sortie. Passe devant lui habillé, en marchant.\n\nOu fais-le bouger : l\'ascenseur vide envoyé à un étage du bas, ou l\'alarme. Quand il crie « J\'vais voir ! », cache-toi, puis sors.'},
+ {f:'Élodie',m:'chef de chantier',j:'chantier',d:2,plan:2,meteo:2,h:'Élodie cherchait un plombier. Tu n\'es pas plombier, mais tu es resté tout l\'après-midi.',r:'Il a coupé l\'ascenseur pour travaux : il ne va ni tout en haut, ni tout en bas.',
+  serve:[1,4],up:1,guard:0,alarm:1,allure:.7,vue:100,cles:14,
+  p:'L\'escalier est au milieu. L\'ascenseur ne va ni tout en haut, ni en bas.\n\nL\'alarme incendie fait courir tout le monde vers elle. L\'ascenseur marche toujours, mais il est à l\'autre bout du couloir.\n\nUn étage perd sa lumière par moments. Dans le noir, on ne te voit qu\'à un pas.'},
+ {f:'Leïla',m:'prof de boxe',j:'boxe',d:2,plan:6,meteo:1,h:'Leïla t\'a appris la salsa. Son mari, prof de boxe, devait passer la chercher à 19 h. Il est 19 h.',r:'Il court aussi vite que toi. S\'il te voit, tu ne le sèmeras pas : prends l\'ascenseur, ou renverse-le sur la rampe.',
+  serve:[0,5],asc:0,up:1,guard:1,alarm:1,rapide:1,allure:.8,vue:110,cles:8,
+  p:'Le mari court aussi vite que toi, dans le couloir et dans l\'escalier. Ne te fais pas voir.\n\nS\'il te poursuit : ferme l\'ascenseur sur lui, vide un extincteur, ou glisse sur la rampe pour le renverser.'},
+ {f:'Carole',m:'champion de pétanque',j:'petanque',d:1,plan:4,meteo:0,h:'Carole s\'ennuyait pendant le tournoi. Son mari a perdu en quart de finale, donc il rentre plus tôt.',r:'Il ramène ses deux partenaires. Et ici, l\'escalier change de côté d\'un étage à l\'autre.',
+  serve:[0,5],asc:0,up:1,guard:1,allure:.8,vue:110,cles:6,
+  p:'L\'escalier descend une fois à droite, une fois à gauche : il faut traverser chaque étage.\n\nIl y a un extincteur sur la route. Vide-le et cours : pendant 6 secondes, on ne te voit qu\'à un pas.\n\nIl y a un socle sans statue. En caleçon, tu y trompes les potes. Pas le mari.'},
+ {f:'Hélène',m:'juge',j:'juge',d:1,plan:7,meteo:1,h:'Hélène t\'a croisé au tribunal, où tu venais pour une amende. Son mari venait de la doubler.',r:'Il a donné ton signalement : même habillé, ses amis te reconnaissent.',
+  serve:[0,5],asc:0,up:2,guard:1,signale:1,allure:.8,vue:110,cles:4,
+  p:'Se rhabiller ne sert à rien ici : tout le monde te reconnaît.\n\nLa sortie est au milieu et un pote la garde. Fais-le bouger avec l\'ascenseur vide, ou du bruit juste au-dessus de lui, puis file quand la sortie clignote.\n\nSur le socle, en caleçon, les potes te prennent encore pour une statue.'},
+ {f:'Sonia',m:'commissaire',j:'flic',d:1,plan:1,meteo:1,h:'Tu as séduit Sonia à la salle de sport. Son mari est le commissaire de la ville.',r:'S\'il te voit, il siffle : tout l\'immeuble te court après, et un collègue de plus entre par la porte.',
+  serve:[0,5],asc:0,up:2,guard:1,sifflet:2,allure:.85,vue:120,cles:4,
+  p:'Si le mari te voit, il siffle. Tout le monde court vers toi, et un collègue arrive en renfort. Deux renforts au plus.\n\nLe gardien quitte aussi la porte. Si tu sais par où passer, c\'est une chance.'},
+ {f:'Victoria',m:'PDG',j:'pdg',d:0,plan:0,meteo:0,h:'Victoria t\'a pris pour le nouvel actionnaire. Tu n\'as pas démenti.',r:'Il a mis des caméras dans les couloirs. Passe quand elles regardent ailleurs.',
+  serve:[0,5],asc:0,up:2,guard:1,cam:[[5,208],[3,190],[0,170]],allure:.9,vue:140,cles:4,
+  p:'Les caméras regardent à gauche, puis à droite. Si l\'une te voit en caleçon ou en train de courir, tout le monde sait où tu es.\n\nHabillé et en marchant, elles te laissent passer. Dans le nuage d\'un extincteur aussi.'},
+ {f:'Carmen',m:'parrain',j:'parrain',d:0,plan:4,meteo:0,h:'Carmen chantait au cabaret. La salle était à son mari. Le quartier aussi.',r:'Il a un homme à chaque étage. L\'ascenseur est à lui : quand il arrive quelque part, tous vont voir.',
+  serve:[0,5],asc:0,up:0,guard:1,etages:[1,2,3,4],ascSien:1,allure:.7,vue:80,cles:8,
+  p:'Un homme fait les cent pas à chaque étage, et l\'escalier change de côté. Passe dans son dos.\n\nL\'ascenseur les attire tous, où qu\'ils soient. Envoie-le vide loin de ta route.'},
+ {f:'Diane',m:'président',j:'president',d:4,plan:8,meteo:3,h:'Tu as remarqué Diane à la réception du 14 Juillet. Son mari faisait le discours.',r:'Gardes du corps, caméras, sifflets : tout ce que tu as vu jusqu\'ici, en même temps. Et il y a de l\'orage.',
+  serve:[0,5],asc:0,up:1,guard:1,alarm:1,etages:[3,1],cam:[[4,185],[2,185]],sifflet:1,ascSien:1,allure:.95,vue:115,cles:5,
+  p:'L\'escalier change de côté. Un garde du corps fait les cent pas à deux étages, une caméra aux deux autres.\n\nLe tonnerre couvre tes pas 2 secondes : cours à ce moment-là.\n\nL\'alarme les fait tous courir, gardien compris. Si le mari te voit, il siffle. Et l\'ascenseur les attire tous.'}
 ];
 const W=390,H=84,TOP=46,VH=567;
 const $=i=>document.getElementById(i), cv=$('stage');
-let c,LX=215,SX=300,APT=75,SA=1,SENS=1,XS=16,SI=1,flash=-99,mots=[],bulles=[],sim=0,issue='';   // SA, SI : vers l'intérieur du couloir, depuis la chambre et depuis la sortie
+let c,LX=215,APT=75,SA=1,XS=16,SI=1,flash=-99,mots=[],bulles=[],sim=0,issue='';   // SA, SI : vers l'intérieur du couloir, depuis la chambre et depuis la sortie
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const doors=f=>PLAN[lvl].portes(f);
-const objs=f=>PLAN[lvl].obj[f];
+const doors=f=>D_().portes(f);
+const objs=f=>D_().obj[f];
 const sgn=Math.sign,abs=Math.abs,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const store={get(){try{return +localStorage.getItem('ciel-niveau')||0}catch{return 0}},set(v){try{localStorage.setItem('ciel-niveau',v)}catch{}}};
 const memo={get(k,d){try{return +(localStorage.getItem(k)??d)}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-let lvl=0,unlocked=LV.length-1/* essais : tous les niveaux ouverts, remettre clamp(store.get(),0,LV.length-1) ensuite */,mode='menu',T=0,P,E,L,alert_,rings,time,spots,burned,intro,shake=0,sendMode=false,used=new Set,fog={},guardOut=false,hintTmp='',hintT=0;
+/* niv : numéro du niveau (0 à 9) ; lvl : décor et plan ; REG : règles du niveau */
+let niv=0,lvl=LV[0].d,REG=LV[0],mode='menu',T=0,P,E,L,alert_,rings,time,spots,burned,intro,shake=0,sendMode=false,used=new Set,fog={},guardOut=false,renforts=0,camVu={},hintTmp='',hintT=0;
 const K={left:0,right:0,run:0,v:0,lock:0}, still=()=>{K.left=K.right=K.run=K.v=0};
 
 /* ---------- Son ---------- */
-let ac=null,sound=true,beat=0;
+let ac=null,sortie_=null,sound=true,beat=0;
 function tone(f,d,type='square',v=.05,to){ if(!ac||!sound)return; const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
   o.type=type;o.frequency.setValueAtTime(f,t); if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
-  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d) }
-const S={ding(){tone(1180,.35,'sine',.1);setTimeout(()=>tone(880,.5,'sine',.1),160)},slam(){tone(120,.25,'square',.16,40)},step(){tone(170,.05,'triangle',.05,90)},
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(sortie_||ac.destination);o.start(t);o.stop(t+d) }
+const S={ding(){tone(1180,.35,'sine',.1);setTimeout(()=>tone(880,.5,'sine',.1),160)},slam(){tone(120,.25,'square',.16,40)},step(){tone(340,.05,'triangle',.06,180)},
   spot(){tone(420,.12,'sawtooth',.09);setTimeout(()=>tone(760,.3,'sawtooth',.09),110)},knock(){tone(210,.07,'triangle',.14,120)},
   win(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.22,'square',.06),i*120))},lose(){[330,262,196].forEach((f,i)=>setTimeout(()=>tone(f,.3,'sawtooth',.07),i*180))},
-  heart(){tone(70,.12,'sine',.3,45);setTimeout(()=>tone(60,.12,'sine',.22,40),130)},alarm(){for(let i=0;i<8;i++)setTimeout(()=>tone(i%2?740:980,.24,'square',.07),i*250)},psht(){for(let i=0;i<5;i++)setTimeout(()=>tone(2400+i%2*500,.14,'sawtooth',.03,900),i*90)},
+  heart(){tone(150,.12,'triangle',.22,80);setTimeout(()=>tone(125,.12,'triangle',.16,70),130)},alarm(){for(let i=0;i<8;i++)setTimeout(()=>tone(i%2?740:980,.24,'square',.07),i*250)},sifflet(){for(let i=0;i<9;i++)setTimeout(()=>tone(i%2?2500:2200,.07,'square',.07),i*55)},psht(){for(let i=0;i<5;i++)setTimeout(()=>tone(2400+i%2*500,.14,'sawtooth',.03,900),i*90)},
   chute(){tone(160,.16,'square',.16,50);setTimeout(()=>tone(90,.2,'triangle',.25,40),110)},glisse(){tone(1100,.55,'sine',.09,300)},cloth(){tone(620,.12,'triangle',.07,900)},tonnerre(){if(!sim)shake=.35;tone(90,.5,'sawtooth',.2,34);setTimeout(()=>tone(60,1.4,'triangle',.3,28),180);setTimeout(()=>tone(48,1.2,'sawtooth',.12,24),700)}};
 for(const k in S){const f=S[k];S[k]=()=>{if(!sim&&ac&&sound)f();else if(k==='tonnerre'&&!sim)shake=.35}}
 
 /* ---------- Positions ---------- */
 const fyOf=e=>e.cab?L.fy:e.st?e.st.from+e.st.dir*e.st.t:e.f;
 const yAt=fy=>TOP+(5-fy)*H+H-8;
-function plan(n){const p=PLAN[n];LX=p.asc;SX=p.esc;SENS=p.sens;APT=p.elle;SA=APT>200?-1:1;XS={g:16,c:190,d:374}[p.sortie];SI=sgn(SX-XS)}
+let pl=0;const D_=()=>PLAN[pl];
+function plan(n){pl=n;const p=PLAN[n];LX=p.asc;APT=p.elle;SA=APT>200?-1:1;XS={g:16,c:190,d:374}[p.sortie];SI=p.sortie==='d'?-1:1}
+/* Volée k : entre l'étage k et k + 1. x : bord côté couloir, s : côté où elle monte. Une seule cage, ou un côté sur deux (p.alt) */
+const volee=(p,k)=>p.alt?(k%2===0)===(p.alt>0)?{x:300,s:1}:{x:90,s:-1}:{x:p.esc,s:p.sens},vol=k=>volee(D_(),k);
+const vers=(f,d)=>vol(clamp(d>0?f:f-1,0,4)),vst=st=>vol(st.dir>0?st.from:st.from-1);
 function pos(e){ if(e.cab)return{x:LX,y:yAt(L.fy)};
-  if(e.st){const low=e.st.dir>0?e.st.from:e.st.from-1, u=e.st.dir>0?e.st.t:1-e.st.t; return{x:SX+SENS*(u<.5?u:1-u)*2*58,y:yAt(low+u)}}
+  if(e.st){const low=e.st.dir>0?e.st.from:e.st.from-1, u=e.st.dir>0?e.st.t:1-e.st.t; const v=vol(low);return{x:v.x+v.s*(u<.5?u:1-u)*2*58,y:yAt(low+u)}}
   return{x:e.x,y:yAt(e.f)} }
-const served=f=>f>=LV[lvl].serve[0]&&f<=LV[lvl].serve[1];
+const served=f=>f>=REG.serve[0]&&f<=REG.serve[1];
 const say=(e,t,d=1.8)=>{e.say=t;e.sayT=d};
 const ring=(f,x,r,col='#fff1d6')=>rings.push({y:yAt(f)-22,x,r,t:0,col});
 const tell=(t,d=2.5)=>{hintTmp=t;hintT=d};
 
 /* ---------- Partie ---------- */
-function start(n){ if(!sim)memo.set('ciel-dernier',n); lvl=n; plan(n); const v=LV[n]; T=time=0;flash=-4;spots=0;burned=false;alert_=null;rings=[];sendMode=false;shake=0;hintT=0;used=new Set;fog={};guardOut=false;
+function start(n){ if(!sim)memo.set('ciel-cible',n); niv=n; if(!sim&&n===LV.length-1)Sacre.charge(); const v=REG=LV[n]; lvl=v.d; plan(v.plan); T=time=0;flash=-4;spots=0;burned=false;alert_=null;rings=[];sendMode=false;shake=0;hintT=0;used=new Set;fog={};guardOut=false;
   P={f:5,x:APT,dir:1,st:null,hid:null,hk:'',vu:false,cab:false,dress:0,dressing:false,mov:false,noise:0,say:'',sayT:0,out:false,ph:0,elan:0,faits:{}};
   {const f=v.asc??v.serve[1];L={f,fy:f,to:null,ph:0,door:1,busy:null,own:null,tenu:0}};
-  E=[mk('mari','mari',XS)]; for(let i=0;i<v.up;i++)E.push(mk('pote','up',XS,i)); if(v.guard)E.push(mk('pote','guard',XS));
-  E.forEach((e,i)=>e.cache=2+i*.45);intro=0;mode='intro';still();K.lock=0;$('ttl').textContent='Niveau '+(n+1);$('dlg').close();ui() }
+  E=[mk('mari','mari',XS)]; for(let i=0;i<v.up;i++)E.push(mk('pote','up',XS,i)); if(v.guard)E.push(mk('pote','guard',XS)); for(const f of v.etages||[]){const e=mk('pote','etage',f%2?250:140,f%2);e.f=e.poste=f;E.push(e)} renforts=v.sifflet||0;camVu={};
+  E.forEach((e,i)=>e.cache=e.poste?0:2+i*.45);intro=0;mode='intro';still();K.lock=0;$('ttl').textContent='Niveau '+(n+1);$('dlg').close();ui() }
 const mk=(kind,role,x,i=0)=>({kind,role,x,f:0,dir:1,st:null,cab:false,state:'routine',i:0,seq:role==='up'?(i?[3,2,1,2,3,4,5,4]:[1,2,3,4,5,4,3,2]):null,wait:0,see:0,say:'',sayT:0,ph:0,mov:false,trip:null,via:false,lw:0,phase:0,mark:null,arr:0});
 
 function liftGo(f,own){ if(L.to!==null||!served(f)||f===L.f)return false; L.to=f;L.ph=0;L.own=own;ring(L.f,LX,46);tone(150,.4,'sine',.07,240);return true }
@@ -165,43 +199,51 @@ function liftStep(dt){ L.tenu=Math.max(0,L.tenu-dt); if(L.to===null){L.door=Math
   const d=L.to-L.fy,s=dt/R.ascEtage; if(abs(d)>s){L.fy+=sgn(d)*s;return}
   L.fy=L.f=L.to;L.to=null;S.ding();ring(L.f,LX,70,'#ffd23f');
   if(L.busy&&L.busy!==P){const e=L.busy;e.cab=false;e.f=L.f;e.x=LX;L.busy=null}
-  if(L.own===P){if(L.f===P.f)L.tenu=R.tenir;lure(L.f,LX,R.leurre,true)} }
+  if(L.own===P){if(L.f===P.f)L.tenu=R.tenir;lure(L.f,LX,REG.ascSien?5:R.leurre,true)} }
 function lure(f,x,range,isLift){ for(const e of E){ if(e.cab||e.sonne>0||e.state==='chase'||e.state==='search'||e.state==='look'&&e.tg.run||abs(fyOf(e)-f)>range+.3&&e.role!=='guard')continue;
   if(e.kind==='mari'&&e.phase===0)continue; if(e.role==='guard'&&f>(isLift?ouie():1))continue;
   if(e.state!=='look'){say(e,e.role==='guard'?'J\'vais voir !':'Hein ?',2.4);e.trip=null} e.state='look';e.tg={f,x};e.wait=R.regarde } }
-const ouie=()=>Math.max(2,LV[lvl].serve[0]+1);   // jusqu'à quel étage le gardien entend l'ascenseur
+const ouie=()=>Math.max(2,REG.serve[0]+1);   // jusqu'à quel étage le gardien entend l'ascenseur
 function alarm(f,x){ used.add('alarme'+f);S.alarm();shake=.3;ring(f,x,160,'#e5383b');alert_=null;tell('Alarme ! Ils courent tous ici. File.',4);
   E.forEach((e,i)=>{e.state='look';e.trip=null;e.mark=null;e.via=false;e.see=0;e.tg={f,x:x+i*17*sgn(195-x),run:1};e.wait=R.alarmeAttente;say(e,e.role==='guard'?'J\'vais voir !':e.kind==='mari'?'AU FEU ?!':'Au feu !',2.4)}) }
 
 const walk=(e,x,v,dt)=>{const d=x-e.x;if(abs(d)<=v*dt){e.x=x;return true}e.dir=sgn(d);e.x+=e.dir*v*dt;e.mov=true;e.ph+=v*dt;return false};
 function go(e,f,x,v,st,dt){ if(e.cab)return false;
   if(e.st){const want=sgn(f-(e.st.from+e.st.dir*.5)); if(want!==e.st.dir&&(e.state==='chase'||e.alerte>0))e.st={from:e.st.from+e.st.dir,dir:-e.st.dir,t:1-e.st.t};
-    e.mov=true;e.ph+=v*dt*.8;e.st.t+=dt/st;e.dir=(e.st.dir>0)===(e.st.t<.5)?1:-1; e.dir=(e.st.t<.5?1:-1)*SENS;
-    if(e.st.t>=1){e.f=e.st.from+e.st.dir;e.st=null;e.x=SX}return false}
+    e.mov=true;e.ph+=v*dt*.8;e.st.t+=dt/st;const w=vst(e.st);e.dir=(e.st.t<.5?1:-1)*w.s;
+    if(e.st.t>=1){e.f=e.st.from+e.st.dir;e.st=null;e.x=w.x}return false}
   if(e.f===f)return walk(e,x,v,dt);
   if(e.trip!==f){const d=abs(f-e.f);e.trip=f;e.lw=0;e.via=served(f)&&served(e.f)&&L.busy!==P&&(e.kind==='mari'&&d>2&&e.state==='routine'||e.state==='chase'&&d>1&&L.f===e.f&&L.to===null)}
   if(e.via){ if(L.busy===P)e.via=false; else if(walk(e,LX,v,dt)){ if(L.f===e.f&&!L.tenu&&L.to===null&&L.door>=1&&!L.busy){L.busy=e;e.cab=true;liftGo(f,e)} else {if(L.to===null&&!L.busy&&!L.tenu)liftGo(e.f,e);e.lw+=dt;if(e.lw>9)e.via=false} } return false }
-  if(walk(e,SX,v,dt))e.st={from:e.f,dir:sgn(f-e.f),t:0};
+  if(walk(e,vers(e.f,f-e.f).x,v,dt))e.st={from:e.f,dir:sgn(f-e.f),t:0};
   return false }
 
 const dressed=()=>P.dress>=3;
 const glisse=()=>!!P.st?.gl||P.elan>0;
 const running=()=>P.mov&&(K.run||glisse());
-const recog=e=>e.kind==='mari'||e.alerte>0||e.sus||!dressed()||burned||running()||P.dressing;
+const recog=e=>e.kind==='mari'||REG.signale||e.alerte>0||e.sus||!dressed()||burned||running()||P.dressing;
 const cover=e=>P.hid&&(P.hk!=='socle'||e.kind==='pote'&&!P.vu);   // la statue ne trompe que les potes
 function sees(e){ if(cover(e)||P.out||e.cab||e.state==='look'&&e.tg.run&&e.wait===R.alarmeAttente)return false; const ch=e.state==='chase',pf=fyOf(P),ef=fyOf(e);
   if(P.cab&&(L.to!==null||e.st||e.f!==L.f))return false;
-  if(P.st||e.st)return abs(pf-ef)<(ch?1.05:.55)&&(e.st||abs(e.x-SX)<70)&&(P.st||abs(P.x-SX)<70);
+  if(P.st||e.st){const sx=vst(P.st||e.st).x;return abs(pf-ef)<(ch?1.05:.55)&&abs((e.st?vst(e.st).x:e.x)-sx)<70&&(P.st||abs(P.x-sx)<70)}
   if(ef!==pf)return false; const d=(P.cab?LX:P.x)-e.x; return abs(d)<R.vueNoir||sgn(d)===e.dir&&abs(d)<portee(e) }
 // jusqu'où il voit : un pas dans le nuage ou dans le noir, sauf pendant l'éclair
 const sombre=f=>fog[f]>0||!lit(f)&&force()<.15;
-const portee=e=>sombre(e.f)?R.vueNoir:e.state==='chase'||e.alerte>0?R.vueTraque:e.role==='guard'&&e.f===0?PLAN[lvl].garde[2]:LV[lvl].vue;
+const portee=e=>sombre(e.f)?R.vueNoir:e.state==='chase'||e.alerte>0?R.vueTraque:e.role==='guard'&&e.f===0?D_().garde[2]:REG.vue;
 function raise(e){ if(!alert_){spots++;S.spot();shake=.3;say(e,e.kind==='mari'?P.hid?'UNE STATUE EN CALEÇON ?!':'C\'EST LUI !':dressed()?'Il court, c\'est lui !':'Le type en caleçon !',2)}
-  if(dressed())burned=true; P.dressing=false; mark();
-  for(const o of E)if(!(o.role==='guard'&&alert_.f>2&&o!==e)&&!(o.kind==='mari'&&o.cab)){if(o.state!=='chase'){o.trip=null;if(o.role==='guard'&&o!==e)say(o,'J\'vais voir !',2.4)}o.state='chase';o.mark=null} }
-function mark(){ const f=P.cab?(L.to??L.f):P.st?P.st.from+P.st.dir:P.f; alert_={f,x:P.cab?LX:P.st?SX:P.x,t:0} }
+  if(dressed())burned=true; P.dressing=false; mark(); const sif=e.kind==='mari'&&REG.sifflet;
+  if(sif){S.sifflet();say(e,'TRIIIT !',2);ring(Math.round(fyOf(e)),pos(e).x,220,'#5ff0ff');if(renforts>0){renforts--;const n=mk('pote','up',XS,1);n.cache=0;E.push(n);tell('Il siffle ! Un renfort entre par la porte.',3)}}
+  tous(e,sif) }
+// Tout le monde court vers l'endroit où on t'a vu. Le gardien ne monte que si c'est près, ou au coup de sifflet
+function tous(e,sif){ for(const o of E)if(!(o.role==='guard'&&alert_.f>2&&o!==e&&!sif)&&!(o.kind==='mari'&&o.cab)){if(o.state!=='chase'){o.trip=null;if(o.role==='guard'&&o!==e)say(o,'J\'vais voir !',2.4)}o.state='chase';o.mark=null} }
+/* Caméras : 2,2 s d'un côté, 0,4 s en route, 2,2 s de l'autre. Elles laissent passer un homme habillé qui marche */
+const camDir=f=>{const t=(T+f*1.7)%5.2;return t<2.2?-1:t<2.6?0:t<4.8?1:0},CAMP=95;
+function cameras(dt){ for(const[f,x]of REG.cam||[]){ const d=camDir(f),px=P.x-x,vu=d&&!P.st&&!P.cab&&!P.hid&&!P.out&&P.f===f&&!sombre(f)&&(sgn(px)===d||abs(px)<8)&&abs(px)<CAMP&&(!dressed()||running()||burned||P.dressing||REG.signale);
+    camVu[f]=clamp((camVu[f]||0)+(vu?dt/.4:-dt*1.5),0,1); if(camVu[f]<1)continue;
+    if(!alert_){spots++;S.spot();shake=.3;if(dressed())burned=true;P.dressing=false;mark();ring(f,x,120,'#e5383b');tell('La caméra t\'a vu. Ils savent où tu es.',3);tous({})}else mark() } }
+function mark(){ const f=P.cab?(L.to??L.f):P.st?P.st.from+P.st.dir:P.f; alert_={f,x:P.cab?LX:P.st?vst(P.st).x:P.x,t:0} }
 
-function brain(e,dt){ const m=e.kind==='mari',al=LV[lvl].allure,v=(m?R.mari:R.pote)*al,v2=(m?R.mariCourse:R.poteCourse)*(1+al)/2,eM=R.escEnnemi/al,eC=R.escEnnemiCourse*2/(1+al); e.mov=false; if(e.cab)return;
+function brain(e,dt){ const m=e.kind==='mari',al=REG.allure,v=(m?R.mari:R.pote)*al,rap=m&&REG.rapide,v2=rap?R.course:(m?R.mariCourse:R.poteCourse)*(1+al)/2,eM=R.escEnnemi/al,eC=rap?R.escCourse:R.escEnnemiCourse*2/(1+al); e.mov=false; if(e.cab)return;
   if(e.state==='chase'){ if(!alert_){e.state='routine';e.trip=null;return}
     const a=go(e,alert_.f,alert_.x,v2,eC,dt);
     if(a&&P.hid&&P.vu&&P.f===e.f&&abs(P.x-e.x)<40)return lose(e,'Il t\'a vu te cacher. Change d\'étage avant.');
@@ -211,9 +253,10 @@ function brain(e,dt){ const m=e.kind==='mari',al=LV[lvl].allure,v=(m?R.mari:R.po
   if(e.state==='search'){ if(e.todo.length){e.mark={f:e.f,x:e.todo[0]};if(walk(e,e.todo[0],v*1.4,dt)&&knock(e,dt)){e.todo.shift();e.mark=null}}
     else{e.end-=dt;e.dir=Math.floor(e.end*1.4)%2?1:-1;if(e.end<=0){e.state='routine';e.trip=null}} return }
   if(e.state==='look'){ if(go(e,e.tg.f,e.tg.x,e.tg.run?v2:v*1.25,e.tg.run?eC:eM*.85,dt)){e.wait-=dt;e.dir=Math.floor(e.wait*1.3)%2?1:-1;if(e.wait<=0){e.state='routine';e.trip=null;e.wait=0;say(e,'Bon… rien.')}} return }
-  if(e.role==='guard'){ const g=PLAN[lvl].garde;if(go(e,0,g[0],v,eM,dt))e.dir=g[1]||(T%5.2<2.6?1:-1); return }
-  if(e.role==='up'){ const f=e.seq[e.i%e.seq.length]; const rd=PLAN[lvl].ronde,rx=rd[e.i%rd.length];if(go(e,f,rx,v,eM,dt)){e.dir=sgn(rx-SX);e.wait+=dt;if(e.wait>1){e.wait=0;e.i++}} return }
-  if(e.phase===0){ if(time<LV[lvl].cles){if(!e.say||e.sayT<=0&&time<2)say(e,'Mes clés, bordel !',2.2);return} if(go(e,5,APT,v,eM,dt)){e.wait+=dt;e.dir=sgn(APT-SX);if(e.wait>1.8){e.phase=1;e.wait=0;e.i=0;S.slam();shake=.35;ring(5,APT,120,'#e5383b');say(e,'OÙ IL EST ?!',2.4);const g=E.find(o=>o.role==='guard');if(g&&LV[lvl].strict){g.sus=true;say(g,'Personne ne sort !',2.4);tell('Le pote du hall ne laisse plus passer personne.',4)}}} return }
+  if(e.role==='guard'){ const g=D_().garde;if(go(e,0,g[0],v,eM,dt))e.dir=g[1]||(T%5.2<2.6?1:-1); return }
+  if(e.role==='etage'){ const rx=[250,140][(e.i)%2]; if(go(e,e.poste,rx,v,eM,dt)){e.dir=rx>195?1:-1;e.wait+=dt;if(e.wait>1){e.wait=0;e.i++}} return }
+  if(e.role==='up'){ const f=e.seq[e.i%e.seq.length]; const rd=D_().ronde,rx=rd[e.i%rd.length];if(go(e,f,rx,v,eM,dt)){e.dir=sgn(rx-195)||1;e.wait+=dt;if(e.wait>1){e.wait=0;e.i++}} return }
+  if(e.phase===0){ if(time<REG.cles){if(!e.say||e.sayT<=0&&time<2)say(e,'Mes clés, bordel !',2.2);return} if(go(e,5,APT,v,eM,dt)){e.wait+=dt;e.dir=-SA;if(e.wait>1.8){e.phase=1;e.wait=0;e.i=0;S.slam();shake=.35;ring(5,APT,120,'#e5383b');say(e,'OÙ IL EST ?!',2.4);const g=E.find(o=>o.role==='guard');if(g&&REG.strict){g.sus=true;say(g,'Personne ne sort !',2.4);tell('Le pote du hall ne laisse plus passer personne.',4)}}} return }
   const fl=[5,4,3,2,1,0,1,2,3,4],f=fl[e.i%10],ds=doors(f),x=ds[(e.i>>1)%ds.length]; e.mark={f,x};
   if(go(e,f,x,v,eM,dt)&&knock(e,dt)){e.i++;e.mark=null} }
 function knock(e,dt){ if(e.wait===0){S.knock();setTimeout(S.knock,140);say(e,doors(e.f).includes(e.x)?'TOC TOC':'ET LÀ ?',R.frappe);ring(e.f,e.x,34)} e.wait+=dt; if(e.wait<R.frappe)return false; e.wait=0;
@@ -222,27 +265,27 @@ function knock(e,dt){ if(e.wait===0){S.knock();setTimeout(S.knock,140);say(e,doo
 function player(dt){ const p=P; p.mov=false; let h=K.right-K.left,v=K.v;
   if(K.lock){if(h||v)h=v=0;else K.lock=0}                      // après « Entrer » ou « Se cacher », il faut relâcher avant de ressortir
   if(v&&p.hid)p.hid=null;
-  if(v&&!p.cab&&!(p.elan>0)){ if(p.st){if(p.st.dir!==v)stairs(v)} else if(abs(p.x-SX)<=26){if(p.f+v>=0&&p.f+v<=5){stairs(v);h=0}} else if(!h){if(abs(p.x-SX)<62)h=sgn(SX-p.x);else tell('L\'escalier est à '+(SX>p.x?'droite':'gauche')+'.',1)} }
+  if(v&&!p.cab&&!(p.elan>0)){ const sx=vers(p.f,v).x;if(p.st){if(p.st.dir!==v)stairs(v)} else if(p.f+v<0||p.f+v>5){} else if(abs(p.x-sx)<=26){stairs(v);h=0} else if(!h){if(abs(p.x-sx)<62)h=sgn(sx-p.x);else tell('L\'escalier est à '+(sx>p.x?'droite':'gauche')+'.',1)} }
   if(p.elan>0)h=0;
   if(h||v&&!p.cab)p.dressing=false,sendMode=false;
   if(p.dressing){const b=Math.floor(p.dress);p.dress=Math.min(3,p.dress+dt/R.vetement);if(Math.floor(p.dress)>b){S.cloth();tell(['','Pantalon enfilé.','Chemise mise. Boutons de travers.','Habillé. Maintenant, marche.'][Math.floor(p.dress)])}if(p.dress>=3)p.dressing=false;return}
-  if(p.elan>0){p.x=clamp(p.x+p.dir*R.elanV*p.elan/R.elan*dt,...PLAN[lvl].bornes(p.f));p.elan=Math.max(0,p.elan-dt);p.mov=true}   // lancé dans le couloir : on ne choisit rien
-  else if(p.st){const gl=p.st.gl,st=gl?R.rampe:K.run?R.escCourse:R.escMarche;p.mov=true;p.ph+=dt*(K.run?110:60);p.st.t+=dt/st;p.dir=(p.st.t<.5?1:-1)*SENS;if(p.st.t>=1){p.f=p.st.from+p.st.dir;p.st=null;p.x=SX;if(gl){p.elan=R.elan;p.dir=-SENS}else if(K.v&&!K.lock)stairs(K.v)}}
+  if(p.elan>0){p.x=clamp(p.x+p.dir*R.elanV*p.elan/R.elan*dt,...D_().bornes(p.f));p.elan=Math.max(0,p.elan-dt);p.mov=true}   // lancé dans le couloir : on ne choisit rien
+  else if(p.st){const gl=p.st.gl,st=gl?R.rampe:K.run?R.escCourse:R.escMarche;p.mov=true;p.ph+=dt*(K.run?110:60);p.st.t+=dt/st;const w=vst(p.st);p.dir=(p.st.t<.5?1:-1)*w.s;if(p.st.t>=1){p.f=p.st.from+p.st.dir;p.st=null;p.x=w.x;if(gl){p.elan=R.elan;p.dir=-w.s}else if(K.v&&!K.lock)stairs(K.v)}}
   else if(h){ if(p.hid){p.hid=null} if(p.cab){if(L.to!==null)return;p.cab=false;p.f=L.f;p.x=LX;L.busy=null}
-    const v=K.run?R.course:R.marche;p.dir=h;p.x=clamp(p.x+h*v*dt,...PLAN[lvl].bornes(p.f));p.mov=true;p.ph+=v*dt }
-  if(p.mov&&!glisse()){p.noise-=dt;if(p.noise<=0){p.noise=K.run?.4:.5;if(K.run){S.step();const f=Math.round(fyOf(p));ring(f,pos(p).x,52);if(tonne())tell('Le tonnerre couvre tes pas.',1);else lure(f,p.st?SX:p.x,R.bruitCourse,false)}}}
+    const v=K.run?R.course:R.marche;p.dir=h;p.x=clamp(p.x+h*v*dt,...D_().bornes(p.f));p.mov=true;p.ph+=v*dt }
+  if(p.mov&&!glisse()){p.noise-=dt;if(p.noise<=0){p.noise=K.run?.4:.5;if(K.run){S.step();const f=Math.round(fyOf(p));ring(f,pos(p).x,52);if(tonne())tell('Le tonnerre couvre tes pas.',1);else lure(f,p.st?vst(p.st).x:p.x,R.bruitCourse,false)}}}
   if(p.f===0&&!p.st&&!p.cab&&abs(p.x-XS)<6)win() }
 function stairs(d){ const p=P; if(mode!=='play'||p.hid||p.cab)return; p.dressing=false;sendMode=false;
   if(p.st){ if(!p.st.gl&&p.st.dir!==d&&p.st.t<.97)p.st={from:p.st.from+p.st.dir,dir:-p.st.dir,t:1-p.st.t}; return}
-  if(abs(p.x-SX)>26){tell('L\'escalier est à '+(SX>p.x?'droite':'gauche')+'.');return} if(p.f+d<0||p.f+d>5)return; p.x=SX;p.st={from:p.f,dir:d,t:0} }
+  if(p.f+d<0||p.f+d>5)return; const sx=vers(p.f,d).x;if(abs(p.x-sx)>26){tell('L\'escalier est à '+(sx>p.x?'droite':'gauche')+'.');return} p.x=sx;p.st={from:p.f,dir:d,t:0} }
 
 // La rampe : d'un étage au suivant, vite et sans bruit. Ni arrêt ni demi-tour, et on finit lancé dans le couloir.
 const fait=k=>P.faits[k]=(P.faits[k]||0)+1;   // compté pour le récap de fin
-function rampe(){ const p=P; p.dressing=false;sendMode=false; if(p.st)p.st.gl=1;else{p.x=SX;p.st={from:p.f,dir:-1,t:0,gl:1}} fait('rampe');S.glisse() }
+function rampe(){ const p=P; p.dressing=false;sendMode=false; if(p.st)p.st.gl=1;else{p.x=vers(p.f,-1).x;p.st={from:p.f,dir:-1,t:0,gl:1}} fait('rampe');S.glisse() }
 
 // Percuté pendant la glissade : il tombe et reste au sol. Le choc s'entend à l'étage au-dessus et en dessous.
-function chute(e){ const m=e.kind==='mari',f=Math.round(fyOf(P)); e.sonne=e.sonneT=m?R.sonneMari:R.sonne;e.cote=P.dir;e.but={f:P.st?P.st.from-1:P.f,x:SX-SENS*45};e.see=e.doute=0;e.mov=false;say(e,m?'MES CORNES !':'Aïe !',1.6);
-  shake=.3;S.chute();ring(f,pos(e).x,90,'#ffd23f');tell('Renversé ! File avant qu\'il se relève.',2);lure(f,e.st?SX:e.x,1,false) }
+function chute(e){ const m=e.kind==='mari',f=Math.round(fyOf(P)); e.sonne=e.sonneT=m?R.sonneMari:R.sonne;const w=P.st?vst(P.st):vers(P.f,1);e.cote=P.dir;e.but={f:P.st?P.st.from-1:P.f,x:w.x-w.s*45};e.see=e.doute=0;e.mov=false;say(e,m?'MES CORNES !':'Aïe !',1.6);
+  shake=.3;S.chute();ring(f,pos(e).x,90,'#ffd23f');tell('Renversé ! File avant qu\'il se relève.',2);lure(f,e.st?vst(e.st).x:e.x,1,false) }
 // Relevé : il court là où il t'a vu partir, voit loin et te reconnaît même habillé, pendant quelques secondes.
 function releve(e){ e.sonne=0;e.alerte=R.alerte; if(e.state==='chase'&&alert_)return; e.state='look';e.trip=null;e.mark=null;e.via=false;e.tg={...e.but,run:1};e.wait=1.5;say(e,e.kind==='mari'?'JE VAIS LE TUER !':'Il est passé où ?!',1.8) }
 
@@ -250,7 +293,7 @@ function update(dt){ T+=dt; for(const r of rings)r.t+=dt; rings=rings.filter(r=>
   for(const e of[P,...E])if(e.sayT>0)e.sayT-=dt;
   if(mode==='intro'){introStep(dt);return}
   if(mode!=='play')return;
-  time+=dt; if(lvl===3){const a=T-flash;if(a>R.eclair){flash=T;setTimeout(()=>S.tonnerre(),sim?0:350)}} for(const f in fog)if(fog[f]>0)fog[f]-=dt; liftStep(dt); player(dt); if(mode!=='play')return;
+  time+=dt; if(REG.meteo===3){const a=T-flash;if(a>R.eclair){flash=T;setTimeout(()=>S.tonnerre(),sim?0:350)}} for(const f in fog)if(fog[f]>0)fog[f]-=dt; liftStep(dt); player(dt); if(mode!=='play')return; cameras(dt);
   if(alert_){alert_.t+=dt;if(P.cab&&L.to!==null&&alert_.t<2){alert_.f=L.to;alert_.x=LX;alert_.t=0}}
   const g=E.find(e=>e.role==='guard'),go_=!!g&&(g.f>0||!!g.st||g.cab); if(go_&&!guardOut)tell('Le gardien monte : la sortie est libre.',3); guardOut=go_;
   for(const e of E){ if(e.sonne>0){e.sonne-=dt;if(e.sonne<=0)releve(e);continue}
@@ -268,40 +311,65 @@ function update(dt){ T+=dt; for(const r of rings)r.t+=dt; rings=rings.filter(r=>
     }
   if(alert_&&!E.some(e=>e.state==='chase'))alert_=null;
   const near=Math.min(...E.map(e=>abs(fyOf(e)-fyOf(P))*110+abs(pos(e).x-pos(P).x)*.5)); beat-=dt; if(beat<=0&&(alert_||near<140)){S.heart();beat=alert_?.45:.55+near/220} }
-const depart=(e,i)=>e.role==='guard'?PLAN[lvl].garde[0]:XS+SI*(70+i*30);
+const depart=(e,i)=>e.role==='guard'?D_().garde[0]:XS+SI*(70+i*30);
 function introStep(dt){ const a=intro;intro+=dt; const at=t=>a<t&&intro>=t, m=E[0],g=E.find(e=>e.role==='guard');
   if(at(.05)){S.slam();P.out=true} if(at(.5)){P.out=false;P.x=APT+SA*6;say(P,'Mais… mes fringues !',1.4)}
   if(at(1.5))S.cloth(); if(at(1.9)){S.slam();shake=.2}
   if(intro>.5&&intro<1.1){P.x=APT+SA*(6+(intro-.5)*45);P.dir=-SA}
-  E.forEach((e,i)=>{e.mov=false;e.cache=2+i*.45-intro;if(e.cache<=0&&walk(e,depart(e,i),95,dt))e.dir=e.role==='guard'?PLAN[lvl].garde[1]||1:SI});
+  E.forEach((e,i)=>{e.mov=false;if(e.poste)return brain(e,dt);e.cache=2+i*.45-intro;if(e.cache<=0&&walk(e,depart(e,i),95,dt))e.dir=e.role==='guard'?D_().garde[1]||1:SI});
   if(at(3.1))say(m,g?'Toi, reste en bas !':'Je vais le tuer !',1.8);
   if(at(4.7)){if(g){say(g,'Bouge pas, je gère.',1.6)}say(m,g?'Les autres, avec moi !':'Toi, prends l\'escalier !',1.6)}
   if(intro>5.9){P.x=APT+SA*27;P.dir=SA;P.out=false;mode='play';tell('À toi !',1.5);ui()} }
-function skip(){ if(mode==='intro'){E.forEach((e,i)=>{e.x=depart(e,i);e.cache=0});intro=6} }
+function skip(){ if(mode==='intro'){E.forEach((e,i)=>{if(!e.poste)e.x=depart(e,i);e.cache=0});intro=6} }
 
-function win(){ mode='end';issue='gagné';if(sim)return;S.win(); if(lvl+1<LV.length&&store.get()<lvl+1)store.set(lvl+1);if(lvl+1<LV.length)memo.set('ciel-dernier',lvl+1)
-  const n=lvl,fin=n+1>=LV.length; still(); Victoire.ouvre({TH,lvl:n,t:time,vu:spots,tenue:Math.floor(P.dress),caps:{...P.faits,liste:['rampe',...LV[n].alarm?['alarme']:[],'ext','statue','vide']},dernier:fin,rejouer:()=>start(n),suite:()=>fin?accueil('niveaux'):lance(n+1)}) }
+function win(){ mode='end';issue='gagné';if(sim)return;S.win(); const n=niv,av=haut(); still();
+  Victoire.ouvre({TH,lvl,niv:n,cote:D_().sortie,t:time,vu:spots,tenue:Math.floor(P.dress),caps:{...P.faits,liste:['rampe',...REG.alarm?['alarme']:[],'ext','statue','vide']},rejouer:()=>start(n),suite:()=>{const h=haut(),tour=()=>accueil('tour',false,h!==av?av:-1);n===LV.length-1?Sacre.ouvre(tour):tour()}});
+  const ap=haut();if(ap<LV.length)memo.set('ciel-cible',ap) }
+// Étage où en est l'amant sur la façade : le premier jamais gagné, 10 quand tout est fini
+const gagne=i=>!!Victoire.lire(i).length,haut=()=>{const i=LV.findIndex((_,i)=>!gagne(i));return i<0?LV.length:i};
 function lose(e,why){ if(mode!=='play')return; mode='end';issue=why||e.kind;if(sim)return;S.lose();shake=.4;say(e,e.kind==='mari'?'JE TE TIENS !':'Chef ! Je l\'ai !',9);
   why=why||(e.kind==='mari'?'Le mari t\'a mis la main dessus.':dressed()?e.sus&&!burned?'Le gardien ne laisse plus sortir personne. Il faut le faire monter, puis passer.':burned?'Ils connaissaient ta tête : le costume ne servait plus à rien.':'Un voisin ne court pas et ne descend pas par la rampe.':'Un homme en caleçon dans un couloir, ça se remarque.');
-  setTimeout(()=>{if(mode==='end')dlg('Attrapé !',why,'Recommencer',()=>start(lvl),true)},900) }
+  setTimeout(()=>{if(mode==='end')dlg('Attrapé !',why,'Recommencer',()=>start(niv),true)},900) }
 let act=null;
 function dlg(h,p,b,fn,quitter){ $('dt').textContent=h;$('dp').textContent=p.replace(/ ([:!?»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');$('dgo').textContent=b;act=fn;$('dq').hidden=!quitter;$('dq').textContent='Quitter la partie';
   if(!$('dlg').open)$('dlg').showModal();$('dgo').focus() }
-const accueil=(e,ouverture)=>{ mode='menu';still();$('dlg').close();Accueil.ouvre(e,ouverture) };
+const accueil=(e,ouverture,depuis)=>{ mode='menu';still();$('dlg').close();if(!ouverture)Mus.joue(true);Accueil.ouvre(e,ouverture,depuis) };
+/* Musique de l'ouverture et de l'accueil. Elle s'arrête quand on joue : les pas et le cœur doivent s'entendre */
+const Mus={buf:null,src:null,g:null,t0:0,
+  async charge(){ try{const q=SonOuverture,b=Uint8Array.from(atob(q.mp3),x=>x.charCodeAt(0));q.mp3='';const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;this.buf=await new C(1,1,44100).decodeAudioData(b.buffer)}catch{} },
+  joue(titre){ this.coupe(.05);if(!sound||!ac||!this.buf)return false;const q=SonOuverture,t=ac.currentTime+.04,s=ac.createBufferSource(),g=ac.createGain();
+    s.buffer=this.buf;s.loop=true;s.loopStart=q.a;s.loopEnd=q.z;g.gain.value=.9;s.connect(g);g.connect(ac.destination);s.start(t,titre?q.titre:0);this.src=s;this.g=g;this.t0=t;return true },
+  // secondes avant le titre
+  reste(){ return this.t0+SonOuverture.titre+(ac.outputLatency||0)-ac.currentTime },
+  coupe(d){ if(!this.src)return;const t=ac.currentTime,g=this.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+d);this.src.stop(t+d+.02);this.src=null } };
+/* Scène finale, après le récap du niveau 10. Sa musique (0,7 Mo) ne se charge qu'à partir de ce niveau. L'image suit l'horloge du son */
+const Sacre={pret:null,buf:null,src:null,t0:0,vue:null,ouvert:false,FETE:7.2727,
+  charge(){ return this.pret??=new Promise(ok=>{const e=document.createElement('script');e.src='finale-son.js';e.onload=async()=>{try{const q=SonFinale,b=Uint8Array.from(atob(q.mp3),x=>x.charCodeAt(0));q.mp3='';const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;this.buf=await new C(2,1,44100).decodeAudioData(b.buffer)}catch{}ok()};e.onerror=()=>{this.pret=null;ok()};document.head.append(e)}) },
+  joue(de){ this.coupe(.03);if(sound&&ac&&this.buf){const q=SonFinale,t=ac.currentTime+.06,s=ac.createBufferSource(),g=ac.createGain();s.buffer=this.buf;s.loop=true;s.loopStart=q.a;s.loopEnd=q.z;g.gain.value=.9;s.connect(g);g.connect(ac.destination);s.start(t,de);this.src=s;this.g=g;this.t0=t-de}else this.t0=performance.now()/1000-de },
+  temps(){ return this.src?ac.currentTime-(ac.outputLatency||0)-this.t0:performance.now()/1000-this.t0 },
+  coupe(d){ if(!this.src)return;const t=ac.currentTime,g=this.g.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+d);this.src.stop(t+d+.02);this.src=null },
+  async ouvre(suite){ let f=$('sacre');if(!f){f=document.createElement('dialog');f.id='sacre';f.setAttribute('aria-label','Scène finale');f.addEventListener('cancel',e=>e.preventDefault());document.body.append(f)}
+    this.ouvert=true;f.replaceChildren();f.showModal();await Promise.race([this.charge(),new Promise(k=>setTimeout(k,2500))]);await new Promise(k=>setTimeout(k,30));Finale.prepare();
+    const lance=()=>{this.joue(calm?this.FETE:0);this.vue?.ferme();this.vue=Finale.montre(f,{temps:()=>this.temps(),saute:t=>this.joue(t),revoir:lance,suite:()=>{this.coupe(.4);this.vue.ferme();f.close();this.ouvert=false;suite()}})};lance() } };
+function regleSon(v){ sound=v;memo.set('ciel-son',+v);$('snd').textContent='Son : '+(v?'oui':'non');$('snd').setAttribute('aria-pressed',v);session();if(!v)Mus.coupe(.1);else if(Accueil.ouvert)Mus.joue(true) }
+/* Safari : « playback » fait jouer le son même si l'iPhone est en mode silencieux. Le joueur l'a demandé en touchant l'écran d'entrée, « Sans le son » et le bouton « Son » le coupent */
+function session(){ try{if(navigator.audioSession)navigator.audioSession.type=sound?'playback':'auto'}catch{} }
 $('dq').onclick=()=>accueil('accueil');
-// Les consignes s'affichent la première fois qu'on joue un niveau ; ensuite on les retrouve dans la pause.
-function lance(n){ start(n); if(memo.get('ciel-lu-'+n,0))return; mode='menu';dlg(LV[n].n,LV[n].p,'C\'est parti',()=>{memo.set('ciel-lu-'+n,1);start(n)}) }
-document.addEventListener('click',()=>{ if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch{}} ac?.resume?.() },true);
+function lance(n){ Mus.coupe(.5);start(n) }
+/* Le son ne peut démarrer que sur un toucher. L'iPhone le coupe aussi après un appel, un verrouillage ou un changement d'appli : on le relance au toucher suivant,
+   y compris sur le joystick et les boutons de jeu, qui ne déclenchent pas de clic */
+function reveille(){ if(!ac){session();try{ac=new(window.AudioContext||window.webkitAudioContext)();sortie_=ac.createDynamicsCompressor();const v=ac.createGain();v.gain.value=2.5;v.connect(sortie_);sortie_.connect(ac.destination);sortie_=v}catch{}} if(ac&&ac.state!=='running')ac.resume?.()?.catch?.(()=>{}) }
+for(const e of['click','pointerup','touchend','keydown'])document.addEventListener(e,reveille,true);
 $('dgo').onclick=()=>act&&act();
 $('dlg').addEventListener('cancel',e=>e.preventDefault());
-$('pause').onclick=()=>{ if(mode==='play'||mode==='intro'){const m=mode;mode='pause';still();dlg('Pause',LV[lvl].p,'Reprendre',()=>{$('dlg').close();mode=m},true)} };
-$('snd').onclick=()=>{sound=!sound;$('snd').textContent='Son : '+(sound?'oui':'non');$('snd').setAttribute('aria-pressed',sound)};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)$('pause').click()});
+$('pause').onclick=()=>{ if(mode==='play'||mode==='intro'){const m=mode;mode='pause';still();dlg('Pause',REG.p,'Reprendre',()=>{$('dlg').close();mode=m},true)} };
+$('snd').onclick=()=>regleSon(!sound);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){$('pause').click();ac?.suspend?.()?.catch?.(()=>{})}else if(ac)reveille()});
 
 /* ---------- Commandes ---------- */
 // Ce qu'il y a de plus proche à portée de main : porte, objet ou ascenseur.
-function ctx(){ const p=P; if(mode!=='play'||p.cab||p.hid||p.elan>0)return{}; if(p.st)return p.st.dir<0&&!p.st.gl?{k:'rampe',x:SX}:{};
-  const near=[...doors(p.f).map(x=>['porte',x]),['asc',LX],...p.f?[['rampe',SX]]:[],...objs(p.f).filter(o=>!used.has(o[0]+p.f))].filter(o=>abs(o[1]-p.x)<20).sort((a,b)=>abs(a[1]-p.x)-abs(b[1]-p.x))[0];
+function ctx(){ const p=P; if(mode!=='play'||p.cab||p.hid||p.elan>0)return{}; if(p.st)return p.st.dir<0&&!p.st.gl?{k:'rampe',x:vst(p.st).x}:{};
+  const near=[...doors(p.f).map(x=>['porte',x]),['asc',LX],...p.f?[['rampe',vers(p.f,-1).x]]:[],...objs(p.f).filter(o=>!used.has(o[0]+p.f))].filter(o=>abs(o[1]-p.x)<20).sort((a,b)=>abs(a[1]-p.x)-abs(b[1]-p.x))[0];
   if(!near)return{}; const l=near[0]==='asc'; return{k:near[0],x:near[1],l,here:l&&L.f===p.f&&L.to===null&&!L.busy} }
 function leaveCab(){ if(L.to!==null)return false; P.cab=false;P.f=L.f;P.x=LX;L.busy=null;return true }
 function a1(){ if(mode!=='play')return; const{k,x,here}=ctx(),p=P; p.dressing=false;sendMode=false;
@@ -368,7 +436,20 @@ const PLAN=[
   vit:[[5,80,54],[3,284,48],[2,122,22]]},
  {asc:290,garde:[330,-1,150],ronde:[215],bornes:f=>[90,f?368:380],esc:90,sens:-1,sortie:'d',elle:345,portes:f=>f===5?[130]:f===0?[200]:[130,200],lampes:[165,242,345],
   obj:{5:[['plante',180]],4:[['rideau',165],['ext',345]],3:[['socle',165]],2:[['alarme',165],['plante',345]],1:[['ext',240],['rideau',345]],0:[['poubelles',160]]},
-  vit:[[5,204,56],[3,322,46]]}];
+  vit:[[5,204,56],[3,322,46]]},
+ // 4 : l'escalier change de côté à chaque étage, un extincteur sur la route
+ {alt:1,asc:195,garde:[62,1,130],ronde:[140,250],bornes:f=>[f===5?22:f?90:10,300],sortie:'g',elle:52,portes:f=>[[120],[270],[120],[120,270],[120,157],[120]][f],lampes:[138,252],
+  obj:{5:[['plante',240]],4:[['ext',233],['rideau',270]],3:[['socle',157],['ext',233]],2:[['ext',157],['plante',250]],1:[['ext',157],['rideau',233]],0:[['poubelles',240]]},
+  vit:[[5,140,34],[0,140,36]]}];
+/* Le même plan vu dans un miroir */
+const miroir=p=>{const m=x=>W-x;return{...p,alt:-p.alt||0,asc:m(p.asc),garde:[m(p.garde[0]),-p.garde[1],p.garde[2]],ronde:p.ronde.map(m),bornes:f=>{const[a,b]=p.bornes(f);return[m(b),m(a)]},esc:m(p.esc),sens:-p.sens,sortie:{g:'d',d:'g',c:'c'}[p.sortie],elle:m(p.elle),
+  portes:f=>p.portes(f).map(m),lampes:p.lampes.map(m),obj:Object.fromEntries(Object.entries(p.obj).map(([f,o])=>[f,o.map(([n,x])=>[n,m(x)])])),vit:p.vit.map(([f,x,w])=>[f,W-x-w,w]),mir:!p.mir}};
+PLAN.push(miroir(PLAN[3]),miroir(PLAN[2]),miroir(PLAN[1]),   // 5, 6, 7
+ // 8 : escalier alterné, sortie au centre, ascenseur à droite
+ {alt:1,asc:255,garde:[214,0,100],ronde:[130,215],bornes:f=>[f===5?22:90,300],sortie:'c',elle:52,portes:f=>[[120],[120],[205],[205],[120],[120]][f],lampes:[125,225],
+  obj:{5:[['plante',205]],4:[['rideau',160],['ext',205]],3:[['socle',120],['ext',160]],2:[['alarme',120],['plante',160]],1:[['ext',160],['rideau',205]],0:[]},
+  vit:[[5,145,36]]});
+PLAN.forEach(p=>p.alt||(p.alt=0));
 const TH=[
  {k:'chic',n:'Tour Platine',serve:[0,5],dark:[],nuit:.18,
   sky:['#3f62a8','#ffb07a'],far:['#a07a9c','#4d4f82'],wall:['#5a6aa8','#4f74a8','#6262aa','#4f7aa0','#6666ae','#566aa8'],base:'#cfd8f6',slab:'#9aa8d6',edge:'#f0dca0',step:['#7d8bc0','#e4eaff'],door:'#dfe6ff',df:'#a87f38',knob:'#e8a020',cab:['#eaf6ff','#e8c76a'],shaft:'#1b2148',neon:'#ffe9c0',sign:['#ffe9a8','#5ff0ff']},
@@ -378,6 +459,7 @@ const TH=[
   sky:['#141a30','#8a4a34'],far:['#3a2a40','#14121f'],wall:['#7c463c','#70493c','#804842','#64503f','#7c4c3a','#70403a'],base:'#2f5a50',slab:'#2a1c22',edge:'#c98a3a',step:['#5a5a66','#c9a26a'],door:'#2f7a68',df:'#14100f',knob:'#ffd23f',cab:['#f0d08a','#7a6a58'],shaft:'#130d12',neon:'#ffc870',sign:['#ffb02e','#4affa0']},
  {k:'barre',n:'La barre',serve:[2,3],dark:[4,1],nuit:.7,
   sky:['#060916','#2b2f55'],far:['#1a2040','#080a18'],wall:['#465064','#4c5464','#425464','#505064','#475864','#4a4a64'],base:'#2a4a66',slab:'#1d222e',edge:'#5a6a80',step:['#4a566a','#9fb4cc'],door:'#2f6a94',df:'#0f131c',knob:'#d5dbe0',cab:['#cfe9e6','#6d7780'],shaft:'#0c0f18',neon:'#d8fff4',sign:['#ff3d8a','#3de0ff']}];
+TH.push({...TH[0],nuit:.6,sky:['#070a1c','#2c3466'],far:['#1c2450','#0a0d22'],neon:'#ffe2b0'});
 
 const toile=(w,h)=>{const v=document.createElement('canvas');v.width=w;v.height=h;return v};
 const dans=(v,fn)=>{const o=c;c=v.getContext('2d');fn();c=o;return v};
@@ -423,12 +505,26 @@ const TOIS=[TOI,
  {...TOI,leg:'#2a4a68',shoe:'#1a1016',nu:0,arm:'#128a80',top:'#128a80',main:'#e3ae88',body(){poly('#fff',1,-42,6,-42,4,-31);poly('#0a5a54',.2,-42,3.6,-31,-.4,-35);line('#d8324a',1.4,3.6,-41,3.8,-34)}}];
 const ELLE={skin:'#efc0a0',leg:'#efc0a0',shoe:'#d85a8a',arm:'#e06a98',top:'#e06a98',main:'#efc0a0',nu:1,body(){poly('#a8406c',-5,-27,5,-27,6.6,-12,-6.4,-12);poly('#e06a98',-2,-27,5,-27,6.4,-12,-1,-12);poly('#efc0a0',1.4,-42,5.6,-42,3.6,-35);line('#fff',1.2,-4.8,-26.6,5,-26.6)},head(){c.fillStyle='#d8a040';c.beginPath();c.ellipse(-.6,-51,4.8,4.4,0,Math.PI*.9,Math.PI*1.98);c.fill();poly('#d8a040',-5.4,-51,-1.6,-51,-2,-38,-6.4,-39);line('#c8324a',1.1,2.6,-45.6,4.2,-45.7)}};
 const cornes=()=>{for(const[d,b]of[[-1,-2.6],[1,2.8]]){const f=(w,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(b-d*1.4,-53.4);c.quadraticCurveTo(b+d*7.5,-53.6-w,b+d*8.4,-63);c.quadraticCurveTo(b+d*10.2+w*d*.4,-51.5,b+d*.8,-50.4);c.fill()};f(0,'#8f7a5c');f(1.4,'#efe2c4');poly('#4a2f28',b+d*8.4,-63.2,b+d*7.4,-58.6,b+d*9.4,-58)}};
-const mous=(l=2.4)=>{line('#1f100e',1.7,3.4-l,-46,3.2,-46.8,3.4+l*.8,-46.1)},fache=()=>{if(TH[lvl].k!=='resid'){box(1,-50,2,1.6,0,'#fff');box(3.7,-50,1.6,1.6,0,'#fff');box(2,-50,1,1.6,0,'#1a1016');box(4.4,-50,.9,1.6,0,'#1a1016')}line('#1f100e',1.1,.4,-52.2,2.8,-50.9);line('#1f100e',1.1,3.7,-50.9,5.2,-52.2)};
+const mous=(l=2.4)=>{line('#1f100e',1.7,3.4-l,-46,3.2,-46.8,3.4+l*.8,-46.1)},fache=m=>{if(!m){box(1,-50,2,1.6,0,'#fff');box(3.7,-50,1.6,1.6,0,'#fff');box(2,-50,1,1.6,0,'#1a1016');box(4.4,-50,.9,1.6,0,'#1a1016')}line('#1f100e',1.1,.4,-52.2,2.8,-50.9);line('#1f100e',1.1,3.7,-50.9,5.2,-52.2)};
 const MARI={
  chic:{leg:'#2a2140',shoe:'#0f0a18',arm:V,top:V,body(){poly('#f4f0ff',1,-42,6,-42,4.2,-30);poly('#22183a',.2,-42,3.8,-30,-.6,-34);poly('#22183a',6.4,-41.6,4.2,-30,7.4,-35);poly('#d8324a',1.6,-42.4,1.6,-39.6,6,-42.4,6,-39.6);box(-4,-37,2.6,1.2,0,'#fff');dot(4.2,-28,.8,'#ffd98a')},head(){mous(3);line('#ffd98a',.8,5.4,-48,4.4,-42)}},
  resid:{leg:'#6e5236',shoe:'#a8503a',arm:V,top:V,body(){poly('#f2dfae',1,-42,6,-42,3.8,-33);line('#4c2a7c',.8,3.8,-33,3.8,-25);for(const y of[-31,-28.5])dot(5,y,.7,'#ffd98a');line('#4c2a7c',1.4,-6,-25,7,-25)},head(){mous();box(.6,-50.6,2.6,2.4,.6,'#ffcf8a');box(3.7,-50.6,2,2.4,.6,'#ffcf8a');line('#1f100e',.7,-2,-50,.6,-50)}},
  faub:{leg:V,shoe:'#3a2418',arm:'#c4442f',top:'#ddd8cc',bras:1,body(){poly(teinte(V,.7),-6,-33,7.4,-33,7.6,-25,-5.6,-25);poly(V,-1,-37,6.6,-37,7.4,-25,-1,-25);line(V,1.8,-1,-37,-3,-42);line(V,1.8,6,-37,4.6,-42);box(1,-35,4,3,0,'#5a2fa0');dot(-.6,-36.6,.7,'#ffd98a');dot(6,-36.6,.7,'#ffd98a')},head(){mous();c.fillStyle='#4c2a7c';c.beginPath();c.ellipse(0,-51.6,4.8,3.2,0,Math.PI,0);c.fill();line('#4c2a7c',1.4,2,-51.4,7.4,-51)}},
  barre:{leg:V,shoe:'#e8e8f0',arm:V,top:V,body(){line('#e8f6ff',1,3,-42,3,-25);line('#b8a0e0',.9,-4.8,-40,-4.8,-26);line('#ffcf4a',1.3,.4,-41.6,3,-37,6,-41.6);dot(3,-36.4,1.2,'#ffcf4a')},head(){mous();line('#f0f0f8',1.8,-3.4,-52.2,4.6,-52.2)}}};
+/* Une tenue par métier, sur la base du quartier. Le violet, les cornes et le visage rouge restent */
+const cq=(col,x,y,w,h)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,Math.PI,0);c.fill()};
+const METIER={
+ bus:{...MARI.barre,body(){poly('#f4f0ff',1,-42,6,-42,4.2,-34);line('#ffd23f',1.6,3.6,-41,3.8,-31);line('#4c2a7c',1,3.6,-34,3.6,-25);box(-4.4,-37,3,1.6,0,'#ffd23f')},head(){mous();cq('#3a2068',0,-51.4,5,4);box(-5,-53,10,1.8,0,'#ffd23f');line('#120d26',1.6,2,-51,8,-50.4)}},
+ videur:{...MARI.chic,body(){poly('#120d26',-1,-43,6.4,-43,6,-25,-1,-25);line('#ffd23f',1.2,1,-42,3.4,-37,5.6,-42)},head(){mous(1.6);box(.4,-50.8,5.6,2.6,.4,'#0a0616');line('#e8ecf8',.9,-3,-48,-4,-43)},masque:1},
+ chantier:{...MARI.faub,head(){mous();cq('#c8901a',0,-51.4,5.6,5.4);cq('#ffd23f',1,-51.6,4.2,4.8);line('#e0ac1e',1.6,-5.4,-51.2,7.8,-51.2)}},
+ boxe:{...MARI.barre,arm:'#e0523a',bras:0,body(){poly('#e0523a',2,-42,6,-42,5,-38);line('#f0f0f8',1.6,-5,-26,6.4,-26);line('#ffd23f',1.2,1,-42,1.6,-27)},head(){mous();line('#d8324a',2.4,-4.6,-51.6,5.4,-51.6);line('#d8324a',1.4,-4.6,-51.6,-8,-49)}},
+ petanque:{...MARI.resid,head(){MARI.resid.head();poly('#e8e4da',-4,-52,-2.8,-56,3.4,-56,5,-52);poly('#c4beb0',-6.4,-50.8,-4,-52.8,5,-52.8,7.6,-50.8);line('#7d46c8',1.3,-3.8,-53,4.8,-53)},masque:1},
+ juge:{...MARI.chic,leg:'#1c1626',top:'#2a1c40',arm:'#2a1c40',body(){poly('#f4f0ff',1.6,-42.6,6,-42.6,5.4,-33,2.4,-33);line('#7d46c8',2.2,-2,-42,-1,-25);line('#7d46c8',1.4,-6,-25,7,-25)},head(){mous(3);cq('#e8ecf4',-.4,-50.6,5.4,5);for(const y of[-49,-46.4,-43.8])dot(-4,y,2,'#cfd6e4')}},
+ flic:{...MARI.barre,body(){line('#ffd23f',1.2,-5,-41,-1,-41);for(const y of[-39,-35,-31])dot(3,y,.9,'#ffd23f');line('#120d26',2,-6,-26,7,-26);dot(-3,-36,1.5,'#ffd23f')},head(){mous();box(-4.6,-56.4,9.6,4.6,1,'#22306a');box(-4.6,-53,9.6,1.6,0,'#ffd23f');line('#0a0616',1.8,2,-51.2,8,-50.6)}},
+ pdg:{...MARI.chic,body(){poly('#f4f0ff',1,-42,6,-42,4.2,-30);poly('#22183a',.2,-42,3.8,-30,-.6,-34);poly('#22183a',6.4,-41.6,4.2,-30,7.4,-35);line('#e5383b',1.8,3.6,-41,4,-32);box(-4,-37,2.6,1.2,0,'#fff')}},
+ parrain:{...MARI.chic,body(){for(const x of[-4,-1,6])line('#b8a0e0',.7,x,-41,x,-25);poly('#120d26',.6,-42,6,-42,4,-32);line('#f4f0ff',1.4,3.4,-41,3.8,-34);dot(-2.4,-38,1.6,'#e5383b')},head(){mous(2.4);box(-4,-57.6,8.4,5.6,1.4,'#f0ead8');box(-4,-53.4,8.4,1.6,0,'#120d26');line('#f0ead8',1.8,-7,-51.6,8,-51.6);line('#8a5030',1.4,5.4,-45,9,-44.6);dot(9.4,-44.6,.9,'#ff9a3d')}},
+ president:{...MARI.chic,body(){poly('#f4f0ff',1,-42,6,-42,4.2,-30);line('#120d26',1.6,3.6,-41,3.9,-32);[['#2a4ad8',0],['#fff',1.9],['#e5383b',3.8]].forEach(([q,d])=>line(q,2,-5+d*.7,-42+d*.2,4.6+d*.5,-27-d*.9))}}
+};
 const POTE={
  chic:{leg:'#23263a',shoe:'#0c0c12',arm:'#2f3450',top:'#2f3450',main:'#f0f0f8',body(){poly('#f4f0ff',1,-42,5.6,-42,4,-31);poly('#14162a',.4,-42,3.6,-31,-.4,-35);poly('#d8324a',1.8,-42.2,1.8,-40,5.6,-42.2,5.6,-40)},head(){box(-3.8,-61.5,7.8,9,1,'#1f2236');box(.6,-61.5,3,9,1,'#3a3f5c');box(-3.8,-54.6,7.8,1.6,0,'#5ff0ff');line('#1f2236',1.6,-6,-52.6,6.8,-52.6);box(.8,-50.6,4.8,2,0,'#5ff0ff')}},
  resid:{leg:'#c4b084',shoe:'#e8e8e8',arm:'#d8a92e',top:'#d8a92e',boule:1,body(){poly('#fff',.6,-42.4,5.8,-42.4,3.6,-39);line('#8a641a',.8,3.6,-39,3.6,-35);line('#5a3018',1.6,-4.6,-25.4,5.4,-25.4)},head(){poly('#e8e4da',-4,-52,-2.8,-55.6,3.4,-55.8,5,-52);poly('#c4beb0',-6.2,-50.8,-4,-52.6,5,-52.6,7.4,-50.6);line('#4a7ac0',1.2,-3.8,-52.8,4.8,-52.8)}},
@@ -438,9 +534,9 @@ const PEAU=['#d8a27c','#8a583c'];
 /* Sprites calculés une fois : bords francs, puis lumière du côté de la lampe */
 const SW=72,SH=76,OX=36,OY=70,SPR=new Map;
 function sprite(qui,k,i,dir,fr,pose,cote,noir){const cle=[qui,k,i,dir,fr,pose,cote,noir].join();let v=SPR.get(cle);if(v)return v;
- const ph=fr<0?null:fr/12*Math.PI*2,o=qui==='toi'?TOIS[k]:qui==='elle'?ELLE:qui==='mari'?{skin:'#e0523a',gros:1.22,...MARI[k]}:{skin:PEAU[i],...POTE[k]};
+ const ph=fr<0?null:fr/12*Math.PI*2,o=qui==='toi'?TOIS[k]:qui==='elle'?ELLE:qui==='mari'?{skin:'#e0523a',gros:1.22,...METIER[k]}:{skin:PEAU[i],...POTE[k]};
  v=dans(toile(SW,SH),()=>{c.translate(OX,OY-(ph===null?0:Math.abs(Math.sin(ph))*1.2-1));c.scale(dir*(qui==='mari'?1.05:1),qui==='mari'?1.05:1);
-  if(qui==='mari'){const h=o.head;corps({...o,head(){cornes();h();fache()}},ph,pose)}else{corps(o,ph,pose);if(o.boule&&pose!=='croise')dot(4.6,-23.5,2,'#bcd0dc')}});
+  if(qui==='mari'){const h=o.head;corps({...o,head(){cornes();h();fache(o.masque)}},ph,pose)}else{corps(o,ph,pose);if(o.boule&&pose!=='croise')dot(4.6,-23.5,2,'#bcd0dc')}});
  const x=v.getContext('2d'),d=x.getImageData(0,0,SW,SH),D=d.data,A=(a,b)=>a<0||b<0||a>=SW||b>=SH?0:D[(b*SW+a)*4+3];for(let j=3;j<D.length;j+=4)D[j]=D[j]>120?255:0;
  const S=D.slice(),teint=qui==='mari'?[255,120,150]:qui==='pote'?[170,240,255]:[255,244,200];
  for(let b=0;b<SH;b++)for(let a=0;a<SW;a++){const n=(b*SW+a)*4;if(!S[n+3])continue;let f=(b<OY-42?1.2:1.12)-.34*Math.max(0,(b-24)/SH),r=0;
@@ -497,14 +593,14 @@ function ville(i){return VILLE[i]||(VILLE[i]=dans(toile(W,VH),()=>{const h=TH[i]
 const force=()=>{const a=T-flash;return a<0||a>1?0:calm?.55:a<.1?1:a<.22?.15:a<.5?.8:.8*(1-(a-.5)*2)},tonne=()=>{const a=T-flash;return a>.5&&a<2.5};
 const rafale=()=>calm?.4:.55+.45*Math.sin(T*.9)*Math.sin(T*.37+1);
 const nuage=(x,y,s,col)=>{for(const[a,b,r]of[[-26,3,11],[-10,-3,15],[9,-1,17],[27,4,11]])oval(x+a*s,y+b*s,r*s*1.5,r*s*.62,col)};
-function dehors(h){const fl=force(),k=h.k;c.drawImage(ville(lvl),0,0);
- const vit=[3,8,42,70][lvl],nb=[3,8,9,12][lvl],cn=['rgba(255,226,200,.75)','rgba(150,130,170,.6)','rgba(60,52,80,.6)','rgba(24,28,52,.75)'][lvl];for(let i=0;i<nb;i++)nuage((alea(i+lvl*20)*520+T*vit*(.7+alea(i)*.6))%520-65,10+alea(i+60)*(lvl?150:60),.6+alea(i+9)*.7,cn);
- if(!lvl)for(let i=0;i<3;i++){const x=(T*14+i*17+60)%430-20,y=16+i%2*6+Math.sin(T+i)*2,a=calm?2:Math.sin(T*7+i)*3;line('#3a3558',1.2,x-4,y-a,x,y,x+4,y-a)}
- if(lvl===3&&T-flash>7.9&&T-flash<8.3){c.fillStyle='rgba(170,190,255,.22)';c.fillRect(0,0,W,VH)}   // lueur au loin : l'éclair arrive
+function dehors(h){const fl=force(),k=h.k,mt=REG.meteo;c.drawImage(ville(lvl),0,0);
+ const vit=[3,8,42,70][mt],nb=[3,8,9,12][mt],cn=['rgba(255,226,200,.75)','rgba(150,130,170,.6)','rgba(60,52,80,.6)','rgba(24,28,52,.75)'][mt];for(let i=0;i<nb;i++)nuage((alea(i+mt*20)*520+T*vit*(.7+alea(i)*.6))%520-65,10+alea(i+60)*(mt?150:60),.6+alea(i+9)*.7,cn);
+ if(!mt)for(let i=0;i<3;i++){const x=(T*14+i*17+60)%430-20,y=16+i%2*6+Math.sin(T+i)*2,a=calm?2:Math.sin(T*7+i)*3;line('#3a3558',1.2,x-4,y-a,x,y,x+4,y-a)}
+ if(mt===3&&T-flash>7.9&&T-flash<8.3){c.fillStyle='rgba(170,190,255,.22)';c.fillRect(0,0,W,VH)}   // lueur au loin : l'éclair arrive
  if(fl){c.fillStyle=`rgba(190,205,255,${fl*.6})`;c.fillRect(0,0,W,VH);const p=[70,0,54,40,72,82,42,136,64,190,38,250,60,310,44,380];line('#aebcff',6,...p);line('#fff',2.4,...p);line('#fff',1.6,42,136,22,164,28,196);line('#fff',1.4,320,0,332,22,322,46)}
- if(lvl===1)for(let i=0;i<70;i++){const y=(alea(i+500)*600+T*230)%600-16,x=(alea(i+900)*430-y*.05+430)%430-20;line('rgba(210,215,255,.55)',1,x,y,x-.6,y+7)}
- if(lvl===3)for(let i=0;i<330;i++){const y=(alea(i+500)*600+T*(430+alea(i)*220))%600-16,x=(alea(i+900)*430-y*.5+860)%430-20;line(i%3?'rgba(150,185,235,.6)':'rgba(225,238,255,.9)',1.2,x,y,x-6,y+13)}
- if(lvl===2){const r=rafale();for(let i=0;i<16;i++){const y=alea(i+3)*540+10,x=(alea(i)*500+T*260*(.7+alea(i+8)*.6))%500-60;c.globalAlpha=.22*r;line('#e0d8e8',1,x,y,x+34,y-2);c.globalAlpha=1}
+ if(mt===1)for(let i=0;i<70;i++){const y=(alea(i+500)*600+T*230)%600-16,x=(alea(i+900)*430-y*.05+430)%430-20;line('rgba(210,215,255,.55)',1,x,y,x-.6,y+7)}
+ if(mt===3)for(let i=0;i<330;i++){const y=(alea(i+500)*600+T*(430+alea(i)*220))%600-16,x=(alea(i+900)*430-y*.5+860)%430-20;line(i%3?'rgba(150,185,235,.6)':'rgba(225,238,255,.9)',1.2,x,y,x-6,y+13)}
+ if(mt===2){const r=rafale();for(let i=0;i<16;i++){const y=alea(i+3)*540+10,x=(alea(i)*500+T*260*(.7+alea(i+8)*.6))%500-60;c.globalAlpha=.22*r;line('#e0d8e8',1,x,y,x+34,y-2);c.globalAlpha=1}
   for(let i=0;i<22;i++){const v=110+alea(i)*120,x=(alea(i+40)*460+T*v)%460-30,y=alea(i+70)*520+14+Math.sin(T*3+i)*9;c.save();c.translate(x,y);c.rotate(T*(2+alea(i)*4)+i);box(-2.5,-1.5,i%3?4:6,i%3?2.4:5,0,i%3?'#c98a3a':'#e8e4da');c.restore()}}
  toit(k)}
 function toit(k){
@@ -515,9 +611,10 @@ function toit(k){
  if(k==='barre'){box(2,38,W-4,8,0,'#2a3242');const w=calm?0:Math.sin(T*11)*.06;for(const x of[120,190,350]){line('#6a7890',1.8,x,38,x,30);oval(x+3,25,6,9,'#7a8ca4',.5+w);oval(x+4,25,4,7,'#a8bace',.5+w)}box(225,16,60,22,0,'#1d222e');line('#6a7890',1.8,320,38,320+w*30,8);if(calm||T%1.6<.8)dot(320+w*30,8,2.4,'#ff3d5a');for(let i=0;i<16;i++){const q=(T*2+alea(i))%1;if(q<.4)box(8+alea(i+Math.floor(T*2+alea(i))*7)*370,36-q*5,1.5,1.5,0,'#cfe0ff')}}}
 
 /* ---------- Immeuble : décor fixe, dessiné une fois par niveau ---------- */
-const cage=P=>P.sens>0?[P.esc-10,P.esc+80]:[P.esc-80,P.esc+10];
-function mur(f,y,t,h,P){const k=h.k,vit=P.vit.filter(v=>v[0]===f).map(v=>[v[1],t+20,v[2],32]),[a,b]=cage(P),A=Math.max(10,a),B=Math.min(W-10,b),exit=P.sortie==='c'&&!f;
- c.save();c.beginPath();c.rect(10,t+4,W-20,H-4);c.rect(A,t+4,B-A,H-4);for(const v of vit)c.rect(...v);if(exit)c.rect(168,y-54,44,54);c.clip('evenodd');c.fillStyle=h.wall[f];c.fillRect(10,t+4,W-20,H-4);
+// cages visibles à un étage : la volée qui monte, et le palier de celle qui arrive si elle est de l'autre côté
+const cages=(P,f)=>{const v=[];if(f<5)v.push({...volee(P,f),m:1});if(f&&(f===5||volee(P,f-1).x!==volee(P,f).x))v.push({...volee(P,f-1),m:0});return v.map(o=>{const[a,b]=o.s>0?[o.x-10,o.x+80]:[o.x-80,o.x+10];return{...o,A:Math.max(10,a),B:Math.min(W-10,b)}})};
+function mur(f,y,t,h,P){const k=h.k,vit=P.vit.filter(v=>v[0]===f).map(v=>[v[1],t+20,v[2],32]),cg=cages(P,f),exit=P.sortie==='c'&&!f;
+ c.save();c.beginPath();c.rect(10,t+4,W-20,H-4);for(const{A,B}of cg)c.rect(A,t+4,B-A,H-4);for(const v of vit)c.rect(...v);if(exit)c.rect(168,y-54,44,54);c.clip('evenodd');c.fillStyle=h.wall[f];c.fillRect(10,t+4,W-20,H-4);
  if(k==='chic'){for(let x=16;x<W;x+=58){box(x,t+18,44,36,0,'rgba(255,255,255,.09)');line('rgba(255,255,255,.28)',1,x,t+54,x,t+18,x+44,t+18);line('rgba(20,20,60,.28)',1,x+44,t+18,x+44,t+54,x,t+54)}}
  if(k==='resid')for(let x=14;x<W;x+=22)for(let r=0;r<3;r++){const X=x+(r%2)*11,Y=t+18+r*19;dot(X,Y,8,'rgba(40,10,50,.28)');dot(X,Y,5.4,'rgba(255,154,61,.34)');dot(X,Y,2.4,'rgba(90,30,70,.6)')}
  if(k==='faub'){for(let r=0;r<13;r++)for(let x=(r%2)*6-6;x<W;x+=12){const q=alea(r*31+x+f*7);c.fillStyle=q>.5?`rgba(255,190,150,${(q-.5)*.3})`:`rgba(20,5,10,${.3-q*.6})`;c.fillRect(10+x,t+4+r*6,11,5)}line('#24403c',5,10,t+13,W-10,t+13);line('#5a8a80',1.4,10,t+11.6,W-10,t+11.6);for(const x of[70,140,250,330]){box(x-1,t+9,6,8,0,'#1c322e');box(x-1,t+9,6,2,0,'#5a8a80')}}
@@ -528,22 +625,22 @@ function mur(f,y,t,h,P){const k=h.k,vit=P.vit.filter(v=>v[0]===f).map(v=>[v[1],t
  c.restore();
  for(const[x,Y,w,hh]of vit){poly('rgba(255,255,255,.12)',x+4,Y,x+12,Y,x+4,Y+hh,x,Y+hh,x,Y+12);line(h.df,2.4,x,Y,x+w,Y,x+w,Y+hh,x,Y+hh,x,Y);line(h.df,1.4,x+w/2,Y,x+w/2,Y+hh);box(x-3,Y+hh,w+6,3,0,teinte(h.df,1.3));box(x-2,Y+hh+3,w+6,4,0,'rgba(6,3,22,.3)')}
  // cage d'escalier vitrée
- c.fillStyle=lvl?'rgba(8,6,28,.36)':'rgba(30,20,70,.2)';c.fillRect(A,t+4,B-A,H-4);for(const x of[A,(A+B)/2,B-2])box(x,t+4,2,H-4,0,h.slab);
- const d=P.sens,X=n=>P.esc+d*n,bar=(x,y,w,hh,col)=>box(d>0?x:x-w,y,w,hh,0,col);
- if(f<5){for(let i=0;i<7;i++){bar(X(66-i*9.4-9.4+(d<0?0:0)),y-H/2-i*6-2,9.6,5,h.step[0]);bar(X(66-i*9.4-9.4),y-H/2-i*6+2,9.6,3,'rgba(4,2,14,.55)')}line(h.step[0],1.2,X(64),y-H/2-18,X(4),y-H+10);
+ for(const{A,B,x:esc,s:d,m}of cg){c.fillStyle=lvl?'rgba(8,6,28,.36)':'rgba(30,20,70,.2)';c.fillRect(A,t+4,B-A,H-4);for(const x of[A,(A+B)/2,B-2])box(x,t+4,2,H-4,0,h.slab);
+ const X=n=>esc+d*n,bar=(x,y,w,hh,col)=>box(d>0?x:x-w,y,w,hh,0,col);
+ if(m){for(let i=0;i<7;i++){bar(X(66-i*9.4-9.4+(d<0?0:0)),y-H/2-i*6-2,9.6,5,h.step[0]);bar(X(66-i*9.4-9.4),y-H/2-i*6+2,9.6,3,'rgba(4,2,14,.55)')}line(h.step[0],1.2,X(64),y-H/2-18,X(4),y-H+10);
   for(let i=0;i<7;i++){bar(X(i*9.4),y-i*6-6,9.6,3,h.step[1]);bar(X(i*9.4),y-i*6-3,9.6,4,teinte(h.step[1],.5))}bar(X(62),y-H/2-1,14,4,h.step[1]);
-  for(let i=0;i<8;i+=2)line(h.step[1],.9,X(i*9.2+3),y-i*6-5,X(i*9.2+3),y-i*6-22);line(h.step[1],1.6,X(1),y-23,X(67),y-H/2-23)}}
+  for(let i=0;i<8;i+=2)line(h.step[1],.9,X(i*9.2+3),y-i*6-5,X(i*9.2+3),y-i*6-22);line(h.step[1],1.6,X(1),y-23,X(67),y-H/2-23)}else if(P.alt)line(h.step[1],1.6,X(8),y-22,X(76),y-22,X(76),y-1)}}
 function lampeFixe(x,t,k){
  if(k==='chic'){for(const d of[-12,0,12])line('#e8c76a',1.2,x+d,t+4,x+d,t+11)}
  if(k==='barre')box(x-22,t+4,44,5,0,'#1d222e')}
 function sortie(h,P,y){const s=P.sortie,cl=h.k==='chic'?'#ffe6b8':'#fff0c0';
  if(s==='c'){line('#4affa0',2.4,167,y,167,y-55,213,y-55,213,y);line(h.df,2,190,y-54,190,y);for(const x of[186,194])line('#ffd98a',1.4,x,y-30,x,y-20);poly('rgba(255,255,255,.18)',172,y-54,182,y-54,172,y-14);txt('SORTIE',190,y-60,11,'#8affc4')}
  else{const x=s==='g'?5:363;box(x,y-60,22,60,0,'#1a0f1c');box(x+(s==='g'?0:3),y-57,19,57,0,cl);box(x+(s==='g'?0:3),y-57,19,16,0,'rgba(255,190,120,.5)');line('#4affa0',2,s==='g'?27:363,y,s==='g'?27:363,y-60);txt('SORTIE',s==='g'?6:384,y-64,11,'#8affc4',s==='g'?'left':'right')}}
-const FIX=[];
-function fixe(i){if(FIX[i])return FIX[i];const h=TH[i],P=PLAN[i],k=h.k,m=mots,LX=P.asc;mots=[];
+let FIX={};
+function fixe(i){const kf=i+'/'+pl+'/'+REG.serve;if(FIX[kf])return FIX[kf];const h=TH[i],P=D_(),k=h.k,m=mots,LX=P.asc;mots=[];
  const v=dans(toile(W,VH),()=>{box(4,TOP,6,6*H,0,h.slab);box(W-10,TOP,6,6*H,0,h.slab);
  for(let f=0;f<6;f++){const y=yAt(f),t=y-H+8;mur(f,y,t,h,P);for(const x of P.lampes)lampeFixe(x,t,k);
-  for(const[g,s,x,dy,z,col,mx]of TAGS[k]||[])if(g===f)tag(s,x,y+dy,z,col,mx);
+  for(const[g,s,x,dy,z,col,mx]of TAGS[k]||[])if(g===f)tag(s,P.mir?W-x:x,y+dy,z,col,mx);
   c.fillStyle=h.slab;c.fillRect(4,y,W-8,8);c.fillStyle=h.edge;c.fillRect(4,y,W-8,1.5);c.fillStyle='rgba(4,2,14,.4)';c.fillRect(4,y+5,W-8,3);
   const D=P.portes(f).map(x=>[x,f?'':'LOCAL']);if(f===5)D.push([P.elle,'ELLE']);
   for(const[x,l]of D){box(x-11,y-55,32,55,0,'rgba(4,2,14,.32)');door(x,y,h,l);c.fillStyle='rgba(4,2,14,.35)';c.fillRect(x-12,y-54,24,3);c.fillRect(x-12,y-54,2,54)}
@@ -551,22 +648,22 @@ function fixe(i){if(FIX[i])return FIX[i];const h=TH[i],P=PLAN[i],k=h.k,m=mots,LX
   for(const[n,x]of P.obj[f]){c.globalAlpha=.5;oval(x+3,y+.5,n==='ext'||n==='alarme'?0:19,2.4,'#04020e');if(n==='ext'||n==='alarme')box(x-5,y-49,15,29,2,'#04020e');c.globalAlpha=1;prop(n,x,y,k)}
   // cage d'ascenseur
   box(LX-20,t+4,40,H-4,0,h.shaft);line('rgba(200,210,255,.2)',1,LX-10,t+4,LX-10,y+8);line('rgba(200,210,255,.2)',1,LX+10,t+4,LX+10,y+8);
-  if(f<h.serve[0]||f>h.serve[1]){c.save();c.beginPath();c.rect(LX-17,y-54,34,54);c.clip();box(LX-17,y-54,34,54,0,'#6a5c50');for(let n=0;n<2;n++)line('#d8b03a',6,LX-24,y-14-n*24,LX+24,y-30-n*24);box(LX-17,y-54,34,6,0,'rgba(4,2,14,.45)');c.restore();box(LX-14,y-70,28,13,2,'#d8324a');txt('H.S.',LX,y-60,11,'#fff')}
+  if(f<REG.serve[0]||f>REG.serve[1]){c.save();c.beginPath();c.rect(LX-17,y-54,34,54);c.clip();box(LX-17,y-54,34,54,0,'#6a5c50');for(let n=0;n<2;n++)line('#d8b03a',6,LX-24,y-14-n*24,LX+24,y-30-n*24);box(LX-17,y-54,34,6,0,'rgba(4,2,14,.45)');c.restore();box(LX-14,y-70,28,13,2,'#d8324a');txt('H.S.',LX,y-60,11,'#fff')}
 }
 });
- FIX[i]={v,mots};mots=m;return FIX[i]}
+ FIX[kf]={v,mots};mots=m;return FIX[kf]}
 
 /* ---------- Lumière ---------- */
 const PH=9.3,lit=f=>{if(!TH[lvl].dark.includes(f))return true;const t=(T+(f===1?4.5:0))%PH;return t<5||t<5.8&&!(t>5.15&&t<5.35||t>5.55&&t<5.7)};
-const balance=f=>lvl===2&&!calm?Math.sin(T*2.1+f)*(3+7*rafale()):lvl===3&&!calm?Math.sin(T*1.7+f)*1.5:0;
+const balance=f=>REG.meteo===2&&!calm?Math.sin(T*2.1+f)*(3+7*rafale()):REG.meteo===3&&!calm?Math.sin(T*1.7+f)*1.5:0;
 const nuit=toile(W,H);
-function eclairage(f,h,P,fl){const y=yAt(f),t=y-H+8,on=lit(f),sw=balance(f),[a,b]=cage(P);
+function eclairage(f,h,P,fl){const y=yAt(f),t=y-H+8,on=lit(f),sw=balance(f);
  dans(nuit,()=>{c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='copy';c.fillStyle=`rgba(5,3,22,${on?h.nuit*(1-fl*.4):.84*(1-fl*.75)})`;c.fillRect(0,0,W,H);c.globalCompositeOperation='destination-out';
   const trou=(x,Y,r,al,sx=1,sy=1)=>{c.save();c.translate(x,Y);c.scale(sx,sy);const g=c.createRadialGradient(0,0,2,0,0,r);g.addColorStop(0,`rgba(0,0,0,${al})`);g.addColorStop(.5,`rgba(0,0,0,${al*.62})`);g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.restore()};
   if(on)for(const x of P.lampes)trou(x+sw*1.6,26,78,1,1.05,1);
   const dy=(f-L.fy)*H;if(Math.abs(dy)<H)trou(P.asc,46+dy,34,1);if(!f)trou(P.sortie==='g'?14:P.sortie==='d'?376:190,50,46,.9);
   for(const v of P.vit)if(v[0]===f)trou(v[1]+v[2]/2,34,40,lvl?.35:.8);
-  c.clearRect(Math.max(10,a),0,Math.min(W-10,b)-Math.max(10,a),H-8);c.clearRect(0,0,10,H);c.clearRect(W-10,0,10,H);c.globalCompositeOperation='source-over'});
+  for(const{A,B}of cages(P,f))c.clearRect(A,0,B-A,H-8);c.clearRect(0,0,10,H);c.clearRect(W-10,0,10,H);c.globalCompositeOperation='source-over'});
  c.drawImage(nuit,0,t);
  for(const x of P.lampes){const X=x+sw,k=h.k;if(on){const g=c.createRadialGradient(X,t+14,1,X,t+14,40);g.addColorStop(0,h.neon+'88');g.addColorStop(1,h.neon+'00');c.fillStyle=g;c.fillRect(X-40,t+4,80,52);poly(h.neon+'16',X-4,t+16,X+4,t+16,X+38+sw,y,X-38+sw,y)}
   const l=on?'#fffbe8':'#3a3a52';
@@ -578,29 +675,32 @@ function eclairage(f,h,P,fl){const y=yAt(f),t=y-H+8,on=lit(f),sw=balance(f),[a,b
 const pres=(x,P,f)=>P.lampes.reduce((p,q)=>Math.abs(p-x)<Math.abs(q-x)?p:q)+balance(f)*3;
 /* ---------- Scène : dessinée en petit (390 x 567), puis agrandie sans lissage ---------- */
 const lo=toile(W,VH);
-const lumiere=(x,f)=>{const on=lit(f);if(!on&&force()>.15)return{x:PLAN[lvl].sens>0?W:0,f:1.3*force(),noir:0};return{x:pres(x,PLAN[lvl],f),f:on?1:0,noir:!on}};
+const lumiere=(x,f)=>{const on=lit(f);if(!on&&force()>.15)return{x:D_().sens<0?0:W,f:1.3*force(),noir:0};return{x:pres(x,D_(),f),f:on?1:0,noir:!on}};
 const eclaire=e=>e.st||e.cab?{x:pos(e).x+30,f:0,noir:0}:lumiere(e.x,e.f);
 function amant(){if(P.st?.gl||P.elan>0){const q=pos(P),d=P.dir,e=!P.st;c.globalAlpha=.75;for(const[y,l]of[[-42,15],[-32,22],[-14,12]])line('#fff1d6',1.6,q.x-d*12,q.y+y,q.x-d*(12+l),q.y+y-(e?0:l*.55));if(e)for(let i=0;i<4;i++)dot(q.x-d*(4+i*7),q.y-2-i%2*3,3.4-i*.6,'#cfc8e6');c.globalAlpha=1;
  perso({x:q.x,y:q.y,dir:d,mov:false,ph:0,pose:e?'poing':'rampe'},'toi',Math.floor(P.dress),eclaire(P));return}if(P.hid&&P.hk!=='socle'||P.out)return;const q=pos(P),st=P.hid?1:0,d=Math.floor(P.dress);
  perso({x:q.x,y:q.y-(st?15:0),dir:P.dir,mov:P.mov,ph:P.ph,pose:P.dressing||st?'poing':d<3?'habits':''},'toi',d,eclaire(P))}
 function ennemi(e){if(e.cache>0)return;const q=pos(e),k=TH[lvl].k,ch=e.state==='chase';
- if(e.sonne>0){const a=Math.min(1,(e.sonneT-e.sonne)/.18,e.sonne/.3),d=e.cote,x=clamp(q.x,d<0?66:14,d<0?W-14:W-66);c.save();c.translate(x,q.y-6*a);c.rotate(d*a*Math.PI/2);perso({x:0,y:0,dir:-d,mov:false,ph:0,i:e.role==='up'?0:1},e.kind==='mari'?'mari':'pote',k,{x:30,f:0,noir:0});c.restore();
+ if(e.sonne>0){const a=Math.min(1,(e.sonneT-e.sonne)/.18,e.sonne/.3),d=e.cote,x=clamp(q.x,d<0?66:14,d<0?W-14:W-66);c.save();c.translate(x,q.y-6*a);c.rotate(d*a*Math.PI/2);perso({x:0,y:0,dir:-d,mov:false,ph:0,i:e.role==='up'?0:1},e.kind==='mari'?'mari':'pote',e.kind==='mari'?REG.j:k,{x:30,f:0,noir:0});c.restore();
   if(a===1)for(let i=0;i<3;i++){const t=(calm?0:T*5)+i*2.1,X=x+d*50+Math.cos(t)*12,Y=q.y-20+Math.sin(t)*4;poly('#ffd23f',X,Y-4,X+1.3,Y-1.3,X+4,Y,X+1.3,Y+1.3,X,Y+4,X-1.3,Y+1.3,X-4,Y,X-1.3,Y-1.3)}return}
- perso({x:q.x,y:q.y,dir:e.dir,mov:e.mov,ph:e.ph,i:e.role==='up'?0:1,pose:ch?'poing':e.role==='guard'&&!e.mov&&e.state==='routine'?'croise':e.kind==='mari'&&!e.mov?'poing':''},e.kind==='mari'?'mari':'pote',k,eclaire(e));
+ perso({x:q.x,y:q.y,dir:e.dir,mov:e.mov,ph:e.ph,i:e.role==='up'?0:1,pose:ch?'poing':e.role==='guard'&&!e.mov&&e.state==='routine'?'croise':e.kind==='mari'&&!e.mov?'poing':''},e.kind==='mari'?'mari':'pote',e.kind==='mari'?REG.j:k,eclaire(e));
  const j=Math.max(e.see,(e.doute||0)/R.planteArret);if(j>0&&!ch){box(q.x-12,q.y-72,24,6,0,'#120d26');box(q.x-11,q.y-71,22*Math.min(1,j),4,0,'#ffd23f')}
  if(!ch&&e.alerte>0&&j<=0)txt('!',q.x,q.y-(e.kind==='mari'?68:64),26,'#ff9a3d');
  if(ch)txt('!',q.x,q.y-(e.kind==='mari'?68:64),26,'#ff3d5a')}
 function cone(e){if(e.sonne>0||e.cab||e.st||mode!=='play')return;const r=portee(e),ch=e.state==='chase',q=pos(e),x1=e.x+e.dir*4,x2=clamp(e.x+e.dir*r,10,W-10),g=c.createLinearGradient(x1,0,e.x+e.dir*r,0),col=ch?'229,56,59':e.alerte>0?'255,150,40':'255,240,190';
  g.addColorStop(0,`rgba(${col},.55)`);g.addColorStop(1,`rgba(${col},.1)`);poly(g,x1,q.y-49,x2,q.y-60,x2,q.y,x1,q.y-44)}
-function cabine(h){const y=yAt(L.fy);line('#8a94b8',1.2,LX,yAt(h.serve[1])-60,LX,y-58);box(LX-18,y-58,36,58,0,h.cab[0]);box(LX-18,y-58,36,5,0,h.cab[1]);box(LX-15,y-50,30,30,0,teinte(h.cab[0],.88));line(teinte(h.cab[0],.6),1.2,LX-15,y-19,LX+15,y-19);
+function cabine(h){const y=yAt(L.fy);line('#8a94b8',1.2,LX,yAt(REG.serve[1])-60,LX,y-58);box(LX-18,y-58,36,58,0,h.cab[0]);box(LX-18,y-58,36,5,0,h.cab[1]);box(LX-15,y-50,30,30,0,teinte(h.cab[0],.88));line(teinte(h.cab[0],.6),1.2,LX-15,y-19,LX+15,y-19);
  if(P.cab)amant();if(L.busy&&L.busy!==P)ennemi(L.busy);const w=17*(1-L.door),m=teinte(h.cab[0],.7);c.globalAlpha=.8;box(LX-17,y-53,w,53,0,m);box(LX+17-w,y-53,w,53,0,m);c.globalAlpha=1}
 function voyant(f,h){const y=yAt(f),va=L.to!==null;box(LX-9,y-70,18,8,2,'#120a1c');if(va){const u=L.to>L.fy?-1:1;poly('#ffd23f',LX-5,y-66-u*2.5,LX+5,y-66-u*2.5,LX,y-66+u*2.5)}else box(LX-6,y-68,12,3.5,1,L.f===f?'#4affa0':'#5a4a2a')}
-function scene(){const h=TH[lvl],D=PLAN[lvl],fl=force(),F=fixe(lvl);dehors(h);c.drawImage(F.v,0,0);mots.push(...F.mots);box(0,yAt(0)+8,W,40,0,lvl?'#0a0716':'#2a2444');
+function scene(){const h=TH[lvl],D=D_(),fl=force(),F=fixe(lvl);dehors(h);c.drawImage(F.v,0,0);mots.push(...F.mots);box(0,yAt(0)+8,W,40,0,lvl?'#0a0716':'#2a2444');
  for(let f=0;f<6;f++)eclairage(f,h,D,fl);
  for(const u of used){const f=+u.slice(-1),o=D.obj[f].find(a=>u.startsWith(a[0]));if(o){c.globalAlpha=.7;box(o[1]-10,yAt(f)-64,20,43,2,'#1a1626');c.globalAlpha=1}}
  if(mode==='intro'&&intro<1.9){const y=yAt(5);box(APT-12,y-54,24,54,0,'#ffcf9a');perso({x:APT,y,dir:SA},'elle','',{x:APT,f:0})}
  cabine(h);for(let f=0;f<6;f++)if(served(f))voyant(f,h);
  for(const e of E)cone(e);
+ for(const[f,x]of REG.cam||[]){const y=yAt(f),d=camDir(f),v=camVu[f]||0,on=mode!=='end'&&!sombre(f),col=v>0?'229,56,59':'95,240,255';
+  if(d&&on){const X=x+d*CAMP,g=c.createLinearGradient(x,0,X,0);g.addColorStop(0,`rgba(${col},.5)`);g.addColorStop(1,`rgba(${col},.14)`);poly(g,x+d*8,y-66,X,y-40,X,y,x,y);box(Math.min(x,X),y-2,CAMP,2,0,`rgba(${col},.9)`)}
+  box(x-2,y-76,4,7,0,'#120d26');box(x-9,y-70,18,10,2,'#120d26');box(x-7.5,y-68.5,15,7,1,'#e8ecf8');dot(x+d*7,y-65,4,'#120d26');dot(x+d*8,y-65,2,v>0?'#ff3d5a':'#5ff0ff')}
  if(guardOut&&mode!=='intro'&&(calm||T%.7<.45)){const y=yAt(0),x=XS;c.strokeStyle='#ffd23f';c.lineWidth=4;D.sortie==='c'?c.strokeRect(167,y-55,46,55):c.strokeRect(D.sortie==='g'?5:363,y-60,22,60);txt('LIBRE',clamp(x+SI*(D.sortie==='c'?0:34),30,W-30),y-(D.sortie==='c'?72:44),17,'#ffd23f')}
  for(const e of E)if(e.mark){const y=yAt(e.mark.f)-66+(calm?0:Math.sin(T*8)*2);dot(e.mark.x,y,6,'#fff');dot(e.mark.x,y,4.6,'#e5383b')}
  if(P.hid&&P.hk!=='socle'){const y=yAt(P.f)+(P.hk==='poubelles'?6:P.hk==='plante'?12:0);box(P.hid-9,y-46,18,9,0,'#0a0616');for(const d of[-3.5,3.5]){dot(P.hid+d,y-41.5,2.4,'#fff');dot(P.hid+d+.6,y-41.5,1.1,'#0a0616')}}
@@ -620,19 +720,20 @@ function draw(){size();c=lo.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globa
  for(const[t,x,y,col]of bulles){c.font='400 19px "Jersey 10",sans-serif';const l=c.measureText(t).width+16,X=clamp(x-l/2,4,W-4-l);c.fillStyle='#fff';c.fillRect(X+2,y-1.5,l-4,25);c.fillRect(X,y,l,22);c.fillRect(x-3,y+22,6,4);c.fillRect(x-1.5,y+26,3,3);c.fillStyle=col;c.textAlign='left';c.fillText(t,X+8,y+16)}}
 
 let lastT=0,reste=0;const PAS=1/60;
-function frame(t){const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(mode!=='pause'&&!window.jeu.stop){/* pas fixe : même partie sur tous les téléphones */reste+=dt;while(reste>=PAS){reste-=PAS;update(PAS)}ui()}if(!Accueil.ouvert)draw();requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;if(mode!=='pause'&&!window.jeu.stop){/* pas fixe : même partie sur tous les téléphones */reste+=dt;while(reste>=PAS){reste-=PAS;update(PAS)}ui()}if(!Accueil.ouvert&&!Sacre.ouvert)draw();requestAnimationFrame(frame)}
 window.jeu={stop:false};
 async function boot(d){
  // polices d'abord (1,2 s au plus) : les textes des décors en dépendent, et le titre changeait de forme pendant l'ouverture
  await Promise.race([Promise.all(['400 20px "Jersey 10"','700 16px Nunito'].map(p=>document.fonts?.load?.(p))).catch(()=>{}),new Promise(k=>setTimeout(k,1200))]);
+ if(!memo.get('ciel-son',1)){sound=false;$('snd').textContent='Son : non';$('snd').setAttribute('aria-pressed',false)}
+ const musique=Mus.charge();
  sim=1;start(dernier());sim=0;
- Accueil.pret({LV,dernier,ouverts:()=>unlocked,jouer:lance,
+ Accueil.pret({LV,dernier,son:()=>sound,regleSon,musique,Mus,reveille,jouer:lance,haut,gagne,
   ville(v){dans(v,()=>c.drawImage(ville(0),0,0,W,VH,0,0,v.width,v.height))},
-  vignette(i,v){lvl=i;plan(i);dans(v,()=>{c.drawImage(ville(i),30,0,330,VH,0,0,v.width,v.height);c.drawImage(fixe(i).v,0,TOP-22,W,VH-TOP+22,0,8,v.width,v.height-8)});lvl=dernier();plan(lvl)},
   // l'amant court sur la corniche, deux potes à ses trousses
   coureurs(v,t){dans(v,()=>{c.clearRect(0,0,260,84);box(0,74,260,10,0,'#1a0a24');box(0,74,260,2,0,'#ff5a9a');const x=(t*78-150)%430-30;[['toi','',0],['pote',0,62],['pote',1,96]].forEach(([q,i,r])=>perso({x:x-r+30,y:74,dir:1,mov:true,ph:(t*105+r*3),i:+i,pose:i===''?'habits':'poing'},q,q==='toi'?0:'chic',{x:130,f:0,noir:0}))})}});
- accueil('accueil',true);document.body.classList.remove('charge');document.fonts?.load?.('400 20px "Jersey 10"').then(()=>FIX.length=0,()=>{});requestAnimationFrame(frame)}
-const dernier=()=>clamp(memo.get('ciel-dernier',store.get()),0,LV.length-1);
+ accueil('accueil',true);document.body.classList.remove('charge');document.fonts?.load?.('400 20px "Jersey 10"').then(()=>FIX={},()=>{});requestAnimationFrame(frame)}
+const dernier=()=>{const n=memo.get('ciel-cible',0),h=haut();return LV[n]&&(n<=h||gagne(n))?n:Math.min(h,LV.length-1)};
 boot();
 if('serviceWorker'in navigator)setTimeout(()=>navigator.serviceWorker.register('sw.js').catch(()=>{}),4000);
 }

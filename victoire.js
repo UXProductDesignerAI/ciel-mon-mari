@@ -1,5 +1,5 @@
 /* Écran de victoire de « Ciel, mon mari ! » : affiche, temps, meilleurs temps, trophées, capacités.
-   Victoire.montre(boite, {TH, lvl, t, vu, tenue, dernier, caps, suite, rejouer, meilleurs})
+   Victoire.montre(boite, {TH, lvl (décor), niv (numéro du niveau), t, vu, tenue, dernier, caps, suite, rejouer, meilleurs})
    caps (facultatif) : {rampe:2, statue:1, liste:['rampe','ext','statue','vide']} ; nombre d'utilisations, liste = capacités du niveau */
 window.Victoire=(()=>{
 let c,lvl=0,TH;
@@ -94,15 +94,15 @@ const contour=(v,col)=>dans(toile(v.width,v.height),()=>{const s=dans(toile(v.wi
 function facade(){const h=TH[lvl];box(74,58,70,H,0,h.wall[1]);box(74,58,4,H,0,h.edge);box(70,54,78,5,0,h.edge);for(let y=150;y<H;y+=40)box(78,y,66,2,0,h.slab);
  box(80,64,60,66,0,h.df);box(83,67,54,60,0,h.neon);c.save();c.beginPath();c.rect(83,56,54,71);c.clip();c.drawImage(contour(net(dans(toile(W,H),()=>{c.translate(109,97);c.scale(-1,1);cocu(0,0)})),'#1a0a24'),0,0);c.restore();box(78,127,64,6,0,h.edge)}
 /* Sens de la marche = côté de la sortie. Dessin de base vers la gauche (sortie à gauche ou au centre) ; sortie à droite : toute l'image en miroir */
-const SORTIE=['g','c','g','d'];
+let SORTIE='g';
 
 /* Bronze, argent, or en secondes. Or = meilleur trajet connu + 20 %. Argent et bronze provisoires */
-const TEMPS=[[30,20,14],[35,16,9],[45,20,9],[50,24,12]];
+const TEMPS=[[36,24,15],[36,24,15],[40,25,13],[45,30,20],[44,29,18],[42,27,17],[42,27,17],[50,34,22],[50,34,21],[45,30,17]];
 function affiche(cv,k){const plan=(fn,col)=>contour(net(dans(toile(W,H),fn)),col),x=cv.getContext('2d'),v=dans(toile(W,H),()=>{
   decor();facade();c.drawImage(plan(()=>amante(198,80,1.3),'#1a0a24'),0,0);c.drawImage(plan(()=>{c.translate(148,0);c.scale(-1,1);amant(k)},'#fff1d6'),0,0)});
- x.save();if(SORTIE[lvl]==='d'){x.translate(W,0);x.scale(-1,1)}x.drawImage(v,0,0);x.restore()}
-/* niveau 1 : clé « b » depuis que l'ascenseur part d'en bas, les anciens temps ne sont plus comparables */
-const cle=n=>'ciel-temps-'+(n+1)+(n?'':'b'),lire=n=>{try{return(JSON.parse(localStorage.getItem(cle(n)))||[]).filter(q=>q.t>0)}catch{return[]}};
+ x.save();if(SORTIE==='d'){x.translate(W,0);x.scale(-1,1)}x.drawImage(v,0,0);x.restore()}
+/* Dix cibles depuis le 28 décembre : nouvelles clés, les anciens temps ne sont plus comparables */
+const cle=n=>'ciel-cible-temps-'+(n+1)+(n===4||n===7?'b':''),lire=n=>{try{return(JSON.parse(localStorage.getItem(cle(n)))||[]).filter(q=>q.t>0)}catch{return[]}};
 const garder=(n,t)=>{const l=[...lire(n),{t,d:Date.now(),moi:1}].sort((a,b)=>a.t-b.t).slice(0,3);try{localStorage.setItem(cle(n),JSON.stringify(l.map(({t,d})=>({t,d}))))}catch{}return l};
 const s=v=>v.toFixed(1).replace('.',',').replace(',0','')+'\u00a0s',rang=(v,T)=>v<=T[2]?2:v<=T[1]?1:v<=T[0]?0:-1;
 const jour=d=>{const a=new Date(d).setHours(0,0,0,0),j=Math.round((new Date().setHours(0,0,0,0)-a)/864e5);return j<1?'aujourd\'hui':j<2?'hier':new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})};
@@ -150,12 +150,12 @@ function tableau(n,m=lire(n)){const T=TEMPS[n],top=m.length?m[0].t:Infinity;retu
 <div><h3>Trophées</h3><ul>${[2,1,0].map(i=>{const g=top<=T[i];return`<li class="${g?'':'non'}">${coupe(i,g)}<b>${T[i]} s</b><span aria-label="${g?'gagné':'à gagner'}">${g?'gagné':m.length?'− '+s(top-T[i]):'à gagner'}</span></li>`}).join('')}</ul></div></div>`}
 const temps=(n,t)=>{const r=rang(t,TEMPS[n]);return`<div>${coupe(Math.max(0,r),r>=0)}${s(t)}</div>`};
 function portrait(cv,z){TH=null;cv.width=68*z;cv.height=78*z;const v=contour(net(dans(toile(cv.width,cv.height),()=>{c.scale(z,z);cocu(34,38,'chic')})),'#1a0a24');cv.getContext('2d').drawImage(v,0,0)}
-function montre(boite,o){TH=o.TH;lvl=o.lvl;const T=TEMPS[lvl],t=Math.ceil(o.t*10-1e-6)/10,m=o.meilleurs||garder(lvl,t),r=rang(t,T),k=o.tenue>=3?3:o.tenue>=1?1:0,d=SORTIE[lvl]==='d';
+function montre(boite,o){TH=o.TH;lvl=o.lvl;SORTIE=o.cote||'g';const n=o.niv??lvl,T=TEMPS[n],t=Math.ceil(o.t*10-1e-6)/10,m=o.meilleurs||garder(n,t),r=rang(t,T),k=o.tenue>=3?3:o.tenue>=1?1:0,d=SORTIE==='d';
  boite.classList.add('v');boite.style.setProperty('--reste',o.caps?'378px':'232px');
  boite.innerHTML=`<div class="v-aff${d?' d':''}"><canvas width="260" height="268" role="img" aria-label="Au premier plan, l'amant ${k===3?'habillé':k?'en pantalon':'en caleçon'}, menton levé, part vers la ${d?'droite':'gauche'}. Derrière lui, l'épouse est aux anges et le mari à cornes hurle à sa fenêtre."></canvas>
 <h2>${['Ouf, sorti','Tu es dehors','Bien joué, chéri','Quel athlète'][r+1]}\u00a0!</h2><div class="v-score">${r>=0?coupe(r,1):''}<div><p>${s(t)}</p><small>${o.vu?'Repéré '+o.vu+' fois':'Jamais repéré'}</small></div></div></div>
-${tableau(lvl,m)}
-${capacites(o.caps)}<div class="v-bt"><button class="v-re">Rejouer</button><button class="v-go">${o.dernier?'Les niveaux':'Niveau '+(lvl+2)}</button></div>`;
+${tableau(n,m)}
+${capacites(o.caps)}<div class="v-bt"><button class="v-re">Rejouer</button><button class="v-go">Continuer</button></div>`;
  affiche(boite.querySelector('canvas'),k);boite.querySelector('.v-re').onclick=o.rejouer;boite.querySelector('.v-go').onclick=o.suite;
  const cs=[...boite.querySelectorAll('[data-c]')];for(const b of cs)b.onclick=()=>{for(const x of cs)x.setAttribute('aria-pressed',x===b);boite.querySelector('.v-caps p').innerHTML=phrase(b.dataset.c,o.caps)}}
 /* Dans le jeu : en plein écran */

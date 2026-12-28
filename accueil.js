@@ -1,8 +1,8 @@
 /* Écrans d'accueil de « Ciel, mon mari ! » : ouverture, accueil, choix du niveau, meilleurs temps.
-   Accueil.ouvre(ecran, ouverture) ; ecran : 'accueil', 'niveaux' ou 'temps' ; ouverture : joue l'animation du lancement.
-   Accueil.pret({LV, dernier(), ouverts(), jouer(n), vignette(i, canvas), ville(canvas), coureurs(canvas, t)}) */
+   Accueil.ouvre(ecran, ouverture) ; ecran : 'accueil', 'tour' (façade), 'fiche' ou 'temps' ; ouverture : joue l'animation du lancement ; depuis : étage d'où l'amant grimpe après une victoire.
+   Accueil.pret({LV, dernier(), haut(), gagne(i), jouer(n), ville(canvas), coureurs(canvas, t)}) */
 window.Accueil=(()=>{
-let o,f,choix=0,boucle=0;
+let o,f,boucle=0;
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches,$=q=>f.querySelector(q);
 const css=document.createElement('style');css.textContent=`
 #acc:focus{outline:none}#acc{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:#120d26;color:#f3efff;overflow:hidden;font:700 16px/1.4 Nunito,system-ui,sans-serif}
@@ -34,24 +34,18 @@ const css=document.createElement('style');css.textContent=`
 #acc .ouv .sol,#acc .ouv .choix{animation:a-pose .28s 1.15s ease-out backwards}
 @keyframes a-gauche{from{transform:translateX(-120%)}}@keyframes a-monte{from{transform:translateY(105%)}}@keyframes a-pose{from{transform:translateY(60px);opacity:0}}
 @keyframes a-claque{from{transform:scale(2.4);opacity:0}}@keyframes a-tremble{25%{transform:translate(5px,-4px)}50%{transform:translate(-5px,3px)}75%{transform:translate(3px,2px)}}
+/* Écran d'entrée : noir. Aucun navigateur ne joue de son avant un premier toucher. Il reste noir pendant la clé, la porte et la voix */
+#acc .noir{position:absolute;inset:0;max-width:none;background:#000;z-index:2;display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;padding-bottom:max(22px,env(safe-area-inset-bottom));cursor:pointer}
+#acc .noir[hidden]{display:none}#acc .noir.joue>*{visibility:hidden}
+#acc .noir p{margin:0;padding-top:52px;font:400 38px/1.05 "Jersey 10",sans-serif;text-align:center;color:#fff}
+#acc .noir button{width:auto;min-height:48px;padding:0 18px;background:none;box-shadow:none;color:#cfc6ee;font:700 16px Nunito,sans-serif;text-decoration:underline;text-underline-offset:4px}
+#acc .bson{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));width:auto;min-height:44px;padding:0 14px;font:700 15px Nunito,sans-serif;background:#2a2050;color:#fff;box-shadow:none}
 @media(prefers-reduced-motion:reduce){#acc *{animation:none!important}}
 /* Écrans secondaires */
 #acc .tete{display:flex;align-items:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) 14px 8px;flex:none}
 #acc .tete button{width:auto;min-height:44px;font:700 15px Nunito,sans-serif;background:#2a2050;color:#fff;box-shadow:none;padding:0 14px}
 #acc h2{font-size:32px;color:#fff}
 #acc .corps{flex:1;min-height:0;overflow-y:auto;padding:4px 14px max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
-#acc fieldset{border:0;margin:0;padding:6px 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-#acc legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#acc label{-webkit-tap-highlight-color:transparent;position:relative;cursor:pointer;display:grid;gap:4px;justify-items:center;padding:4px;border-radius:6px;background:#2a2050}
-#acc label canvas{width:100%;aspect-ratio:120/190;display:block;image-rendering:pixelated;border-radius:3px}
-#acc label b{font:400 28px/1 "Jersey 10",sans-serif}
-#acc input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-#acc label:has(:checked){background:#ffd23f;color:#29070f;translate:0 -6px}
-#acc label:has(:focus-visible){outline:3px solid #fff;outline-offset:2px}
-#acc label:has(:disabled){opacity:.45}
-#acc .fiche{border-radius:8px;padding:12px 0 14px}
-#acc .fiche h3{color:#160f2e;font-size:34px;padding:0 14px}#acc .fiche .v-tab h3{color:#b3142a;font-size:23px;padding:0}
-#acc .corps .go{flex:none;margin-top:auto}
 #acc table{border-collapse:separate;border-spacing:0 8px;width:100%;text-align:left}
 #acc caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #acc thead th{font-size:15px;color:#cfc6ee;padding:0 6px}
@@ -62,40 +56,45 @@ const css=document.createElement('style');css.textContent=`
 #acc .vide{color:#cfc6ee}`;
 document.head.append(css);
 function pret(q){o=q;f=document.createElement('dialog');f.id='acc';f.tabIndex=-1;f.setAttribute('aria-label','Ciel, mon mari !');
- f.innerHTML=`<section data-e="accueil"><div class="une"><canvas class="ciel" width="260" height="378"></canvas><canvas class="cocu"></canvas><canvas class="sol" width="260" height="84"></canvas><h1><span class="c">Ciel,</span><span class="m">mon mari\u00a0!</span></h1></div>
-<div class="choix"><button class="go" data-a="jouer"><span>Jouer</span><small></small></button><button data-a="niveaux">Choisir un niveau</button><button data-a="temps">Meilleurs temps</button></div></section>
-<section data-e="niveaux" hidden><div class="tete"><button data-a="accueil">Accueil</button><h2>Choisir un niveau</h2></div>
-<form class="corps"><fieldset><legend>Niveau</legend>${o.LV.map((v,i)=>`<label><canvas width="120" height="190"></canvas><b aria-hidden="true">${i+1}</b><input type="radio" name="niv" value="${i}" aria-label="Niveau ${i+1}, ${v.n}"></label>`).join('')}</fieldset>
-<div class="v fiche"></div><button class="go"><span>Jouer</span></button></form></section>
+ f.innerHTML=`<div class="noir" hidden><p>${matchMedia('(hover:hover)').matches?'Clique ou appuie<br>sur une touche':'Touche l\'écran'}</p><button>Sans le son</button></div><section data-e="accueil"><div class="une"><canvas class="ciel" width="260" height="378"></canvas><canvas class="cocu"></canvas><canvas class="sol" width="260" height="84"></canvas><h1><span class="c">Ciel,</span><span class="m">mon mari\u00a0!</span></h1><button class="bson"></button></div>
+<div class="choix"><button class="go" data-a="jouer"><span>Jouer</span><small></small></button><button data-a="tour">Tes conquêtes</button><button data-a="temps">Meilleurs temps</button></div></section>
 <section data-e="temps" hidden><div class="tete"><button data-a="accueil">Accueil</button><h2 tabindex="-1">Meilleurs temps</h2></div><div class="corps"><table><caption>Trois meilleurs temps par niveau</caption><thead><tr><th scope="col">Niveau</th><th scope="col">1er</th><th scope="col">2e</th><th scope="col">3e</th></tr></thead><tbody></tbody></table></div></section>`;
  document.body.append(f);
- f.addEventListener('cancel',e=>{e.preventDefault();if($('[data-e=accueil]').hidden)va('accueil')});
+ $('.bson').onclick=()=>{o.regleSon(!o.son());etatSon()};etatSon();
+ f.addEventListener('cancel',e=>{e.preventDefault();if($('[data-e=accueil]').hidden)va('accueil');});
  f.addEventListener('pointerdown',finOuverture);f.addEventListener('keydown',finOuverture);
- for(const b of f.querySelectorAll('[data-a]'))b.onclick=()=>b.dataset.a==='jouer'?pars(o.dernier()):va(b.dataset.a);
- $('form').onsubmit=e=>{e.preventDefault();pars(choix)};
- $('fieldset').onchange=e=>fiche(+e.target.value);
+ for(const b of f.querySelectorAll('[data-a]'))b.onclick=()=>b.dataset.a==='jouer'?va('fiche',o.dernier(),'accueil'):va(b.dataset.a);
+ Facade.monte(f,{N:o.LV,haut:o.haut,gagne:o.gagne,jouer:pars,accueil:()=>va('accueil'),fiche:i=>va('fiche',i,'tour'),temps:i=>{const m=Victoire.lire(i);return m.length?Victoire.temps(i,m[0].t):''}});
  o.ville($('.ciel'));Victoire.portrait($('.cocu'),4);}
-/* Vignettes : un décor complet par niveau, trop lourd pour le lancement. Une à la fois après l'ouverture, ou tout de suite si on va au choix du niveau */
-let aFaire=null;
-const vignettes=tout=>{aFaire??=[...f.querySelectorAll('label canvas')].map((v,i)=>[i,v]);do{const q=aFaire.shift();if(!q)return;o.vignette(...q)}while(tout);setTimeout(()=>{if(f.open)vignettes()},120)};
 const pars=n=>{f.close();cancelAnimationFrame(boucle);o.jouer(n)};
-function fiche(n){choix=n;$('.fiche').innerHTML=`<h3 aria-live="polite">${o.LV[n].n}</h3>${Victoire.tableau(n)}`}
-function va(e){for(const s of f.querySelectorAll('section'))s.hidden=s.dataset.e!==e;cancelAnimationFrame(boucle);
- if(e==='accueil'){const n=o.dernier();$('.go small').textContent=`Niveau ${n+1}, ${o.LV[n].n}`;if(!f.classList.contains('attend'))course();
+function va(e,x,retour){for(const s of f.querySelectorAll('section'))s.hidden=s.dataset.e!==e;cancelAnimationFrame(boucle);
+ if(e==='accueil'){etatSon();const n=o.dernier();$('.go small').textContent=`Niveau ${n+1}, chez ${o.LV[n].f}`;if(!f.classList.contains('attend'))course();
   // pas de contour blanc sur téléphone : le focus va au bouton seulement s'il y a un clavier ou une souris
   (matchMedia('(hover:hover)').matches?$('.go'):f).focus({preventScroll:true})}
- if(e==='niveaux'){vignettes(true);const r=[...f.querySelectorAll('input')],n=Math.min(o.dernier(),o.ouverts());r.forEach((x,i)=>{x.checked=i===n;x.disabled=i>o.ouverts()});fiche(n);r[n].focus({preventScroll:true})}
- if(e==='temps'){$('tbody').innerHTML=o.LV.map((v,i)=>{const m=Victoire.lire(i);return`<tr><th scope="row">${v.n}</th>${m.length?[0,1,2].map(j=>`<td>${m[j]?Victoire.temps(i,m[j].t):''}</td>`).join(''):'<td class="vide" colspan="3">Pas encore fini</td>'}</tr>`}).join('');$('[data-e=temps] h2').focus({preventScroll:true})}}
+ if(e==='tour')Facade.tour(x);if(e==='fiche')Facade.fiche(x,()=>va(retour));
+ if(e==='temps'){$('tbody').innerHTML=o.LV.map((v,i)=>{if(i>o.haut()&&!o.gagne(i))return'';const m=Victoire.lire(i);return`<tr><th scope="row">${v.f}</th>${m.length?[0,1,2].map(j=>`<td>${m[j]?Victoire.temps(i,m[j].t):''}</td>`).join(''):'<td class="vide" colspan="3">Pas encore fini</td>'}</tr>`}).join('');$('[data-e=temps] h2').focus({preventScroll:true})}}
 function course(){cancelAnimationFrame(boucle);const t0=performance.now(),k=t=>{o.coureurs($('.sol'),calme?2.6:Math.max(0,t-t0)/1000);if(!calme)boucle=requestAnimationFrame(k)};k(t0)}
+const etatSon=()=>{$('.bson').textContent='Son : '+(o.son()?'oui':'non')};
+/* Rend la main quand le titre doit apparaître : à la fin de la voix, ou tout de suite si on touche l'écran, si on entre sans le son ou si le son ne part pas */
+const entree=()=>new Promise(ok=>{const n=$('.noir');let joue=false,fini=false;n.hidden=false;n.classList.remove('joue');f.focus({preventScroll:true});
+ const fin=()=>{if(fini)return;fini=true;f.removeEventListener('keydown',touche);n.hidden=true;ok()};
+ const pars=async()=>{if(joue){o.Mus.joue(true);return fin()}
+  joue=true;n.classList.add('joue');o.reveille();await Promise.race([o.musique,new Promise(k=>setTimeout(k,2500))]);if(fini)return;
+  if(!o.Mus.joue())return fin();
+  const t0=performance.now(),d0=o.Mus.reste();const k=()=>{if(fini)return;const r=o.Mus.reste();if(r<=0||(performance.now()-t0>1500&&d0-r<.05))fin();else requestAnimationFrame(k)};k()};
+ const touche=e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||['Tab','Shift'].includes(e.key)||(!joue&&e.target.closest('.noir button')))return;e.preventDefault();e.stopPropagation();o.reveille();pars()};
+ f.addEventListener('keydown',touche);
+ n.onclick=e=>{if(!joue&&e.target.closest('button')){o.regleSon(false);etatSon();fin()}else pars()}});
 let minuteur=0;
-function finOuverture(){const q=f.querySelector('.ouv');if(!q)return;clearTimeout(minuteur);q.classList.remove('ouv');course();setTimeout(vignettes,300)}
+function finOuverture(){const q=f.querySelector('.ouv');if(!q)return;clearTimeout(minuteur);q.classList.remove('ouv');course()}
 // La hauteur de l'écran bouge au lancement sur iPhone : on attend 250 ms sans changement, 1 s au plus
 const stable=()=>new Promise(ok=>{const t0=performance.now(),m=()=>innerHeight+'/'+$('.une').clientHeight;let h=m(),d=t0;const k=()=>{const t=performance.now();if(m()!==h){h=m();d=t}if(t-d>250||t-t0>1000)ok();else requestAnimationFrame(k)};k()});
 const image=()=>new Promise(ok=>requestAnimationFrame(ok));
-async function ouvre(e='accueil',ouverture){
- f.classList.toggle('attend',!!ouverture);if(!f.open)f.showModal();va(e);if(!ouverture)return;
+async function ouvre(e='accueil',ouverture,depuis){
+ f.classList.toggle('attend',!!ouverture);if(!f.open)f.showModal();va(e,depuis);if(!ouverture)return;
  for(let i=0;i<40;i++){o.coureurs($('.sol'),i*.03);if(i%8===7)await image()}$('.sol').getContext('2d').clearRect(0,0,260,84);   // toutes les poses calculées d'avance
  await stable();await image();
- const q=$('section');if(!calme)q.classList.add('ouv');f.classList.remove('attend');
- if(calme){course();vignettes()}else minuteur=setTimeout(finOuverture,1500)}
+ if(o.son())await entree();
+ const q=$('section');if(!calme)q.classList.add('ouv');f.classList.remove('attend');if(matchMedia('(hover:hover)').matches)$('.go').focus({preventScroll:true});
+ if(calme)course();else minuteur=setTimeout(finOuverture,1500)}
 return{pret,ouvre,get ouvert(){return f.open}}})();
